@@ -53,6 +53,10 @@ pub struct Config {
     pub ambient_minutes: u32,
     /// Mouse-mode cursor speed in pixels per frame at full stick.
     pub mouse_speed: f32,
+    /// Small clicks on Steam Controllers as you move around the menu.
+    pub haptics: bool,
+    /// Click strength in dB (negative is softer).
+    pub haptic_gain: i8,
     pub pins: Vec<Pin>,
     pub services: Vec<Service>,
     /// Friendly name of this PC, shown on the Cast card.
@@ -67,6 +71,8 @@ impl Default for Config {
             low_battery_percent: 20,
             ambient_minutes: 10,
             mouse_speed: 22.0,
+            haptics: true,
+            haptic_gain: -4,
             pins: vec![
                 Pin { name: "Big Picture".into(), target: "steam://open/bigpicture".into(), icon: "steam".into(), ..Default::default() },
                 Pin { name: "Browser".into(), target: "https://www.google.com".into(), icon: "browser".into(), ..Default::default() },

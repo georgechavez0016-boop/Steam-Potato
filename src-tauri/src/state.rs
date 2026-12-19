@@ -95,6 +95,7 @@ pub fn config() -> Config {
     CONFIG.get().map(|c| c.read().unwrap().clone()).unwrap_or_default()
 }
 
+#[allow(dead_code)]
 pub fn update_config(f: impl FnOnce(&mut Config)) {
     if let Some(c) = CONFIG.get() {
         let mut cfg = c.write().unwrap();

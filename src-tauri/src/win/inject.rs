@@ -1,4 +1,5 @@
 //! Fake mouse and keyboard input with SendInput.
+#![allow(dead_code)]
 
 use windows::Win32::UI::Input::KeyboardAndMouse::*;
 

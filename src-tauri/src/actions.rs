@@ -1,0 +1,340 @@
+//! What happens when: the combo opens or hides the menu, the keyboard and
+//! media player come and go, low-battery pop-ups, and stepping aside for
+//! Steam Big Picture.
+
+use crate::input::PadInfo;
+use crate::state::{self, Mode, NowPlaying};
+use crate::win::{inject, wins};
+use std::time::Duration;
+use tauri::{LogicalPosition, LogicalSize, Manager, WebviewUrl, WebviewWindowBuilder};
+
+const BIG_PICTURE_TITLE: &str = "Steam Big Picture Mode";
+/// A smart-TV browser name, which makes youtube.com/tv serve its TV layout.
+const TV_USER_AGENT: &str = "Mozilla/5.0 (SMART-TV; LINUX; Tizen 6.5) AppleWebKit/537.36 (KHTML, like Gecko) 85.0.4183.93/6.5 TV Safari/537.36";
+
+fn main_window() -> Option<tauri::WebviewWindow> {
+    state::app()?.get_webview_window("main")
+}
+
+/// Combo pressed: open the menu, or close whatever is open.
+pub fn toggle_menu() {
+    match state::mode() {
+        Mode::Hidden | Mode::Mouse => show_menu(),
+        Mode::Menu | Mode::Pointer => hide_menu(true),
+        Mode::Keyboard => close_keyboard(),
+        Mode::Media => close_media(),
+    }
+}
+
+pub fn show_menu() {
+    // Remember what was in front, for the Now Playing card.
+    if let Some(w) = wins::foreground() {
+        if !w.title.contains(BIG_PICTURE_TITLE) {
+            let since = wins::started_secs_ago(w.pid);
+            state::set_now_playing(Some(NowPlaying {
+                hwnd: w.hwnd,
+                pid: w.pid,
+                title: w.title,
+                exe: w.exe,
+                icon: w.icon,
+                tint: w.tint,
+                since_secs: since,
+            }));
+        }
+    } else if let Some(np) = state::now_playing() {
+        if !wins::is_alive(np.hwnd) {
+            state::set_now_playing(None);
+        }
+    }
+    let Some(win) = main_window() else { return };
+    let app = state::app().cloned();
+    // Window calls must run on the main thread.
+    let _ = win.clone().run_on_main_thread(move || {
+        let _ = win.show();
+        let _ = win.set_fullscreen(true);
+        let _ = win.set_focus();
+        if let Ok(h) = win.hwnd() {
+            wins::focus(wins::hwnd(h.0 as isize));
+        }
+        drop(app);
+    });
+    state::set_mode(Mode::Menu);
+    state::emit_main("shown", serde_json::json!({}));
+}
+
+/// Hide the menu. With `resume`, put the Now Playing app back in front.
+pub fn hide_menu(resume: bool) {
+    hide_discord();
+    if let Some(win) = main_window() {
+        let w = win.clone();
+        let _ = win.run_on_main_thread(move || {
+            let _ = w.hide();
+        });
+    }
+    state::set_mode(Mode::Hidden);
+    if resume {
+        if let Some(np) = state::now_playing() {
+            if wins::is_alive(np.hwnd) {
+                std::thread::spawn(move || {
+                    std::thread::sleep(Duration::from_millis(60));
+                    wins::focus(wins::hwnd(np.hwnd));
+                });
+            }
+        }
+    }
+}
+
+/// Hide the menu and let the pad drive the Windows mouse.
+pub fn mouse_mode() {
+    hide_menu(true);
+    state::set_mode(Mode::Mouse);
+    toast("Mouse mode", "Stick moves · A click · B right-click · Y keyboard · Back+Start menu");
+}
+
+// ---------- On-screen keyboard ----------
+
+pub fn open_keyboard() {
+    let Some(app) = state::app() else { return };
+    let Some(osk) = app.get_webview_window("osk") else { return };
+    let prev = state::mode();
+    if prev == Mode::Keyboard {
+        return;
+    }
+    state::set_keyboard_return(prev);
+    let o = osk.clone();
+    let _ = osk.run_on_main_thread(move || {
+        // Bottom of the screen the menu is on, full width, 42% of the height.
+        if let Ok(Some(mon)) = o.current_monitor().or_else(|_| o.primary_monitor()) {
+            let scale = mon.scale_factor();
+            let size = mon.size().to_logical::<f64>(scale);
+            let pos = mon.position().to_logical::<f64>(scale);
+            let h = (size.height * 0.42).round();
+            let _ = o.set_size(LogicalSize::new(size.width, h));
+            let _ = o.set_position(LogicalPosition::new(pos.x, pos.y + size.height - h));
+        }
+        no_activate(&o);
+        let _ = o.show();
+    });
+    state::set_mode(Mode::Keyboard);
+    state::emit_to("osk", "opened", serde_json::json!({}));
+}
+
+pub fn close_keyboard() {
+    if let Some(osk) = state::app().and_then(|a| a.get_webview_window("osk")) {
+        let o = osk.clone();
+        let _ = osk.run_on_main_thread(move || {
+            let _ = o.hide();
+        });
+    }
+    let back = state::keyboard_return();
+    state::set_mode(if back == Mode::Keyboard { Mode::Hidden } else { back });
+}
+
+/// Keep the keyboard from taking focus, so typing goes to the app behind it.
+fn no_activate(w: &tauri::WebviewWindow) {
+    use windows::Win32::UI::WindowsAndMessaging::*;
+    if let Ok(h) = w.hwnd() {
+        unsafe {
+            let h = windows::Win32::Foundation::HWND(h.0);
+            let ex = GetWindowLongPtrW(h, GWL_EXSTYLE);
+            SetWindowLongPtrW(h, GWL_EXSTYLE, ex | (WS_EX_NOACTIVATE.0 | WS_EX_TOPMOST.0) as isize);
+        }
+    }
+}
+
+/// A key from the on-screen keyboard.
+pub fn osk_key(name: &str) {
+    match name {
+        "backspace" => inject::key(inject::VK_BACK),
+        "enter" => inject::key(inject::VK_RETURN),
+        "tab" => inject::key(inject::VK_TAB),
+        "left" => inject::key(inject::VK_LEFT),
+        "right" => inject::key(inject::VK_RIGHT),
+        "space" => inject::type_text(" "),
+        "escape" => inject::key(inject::VK_ESCAPE),
+        _ => {}
+    }
+}
+
+// ---------- YouTube TV ----------
+
+pub fn open_youtube() {
+    let Some(app) = state::app().cloned() else { return };
+    hide_discord();
+    let a = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        if let Some(w) = a.get_webview_window("media") {
+            let _ = w.show();
+            let _ = w.set_focus();
+            return;
+        }
+        let url = "https://www.youtube.com/tv".parse().unwrap();
+        let built = WebviewWindowBuilder::new(&a, "media", WebviewUrl::External(url))
+            .title("YouTube")
+            .user_agent(TV_USER_AGENT)
+            .fullscreen(true)
+            .decorations(false)
+            .background_color(tauri::window::Color(0, 0, 0, 255))
+            .build();
+        if let Ok(w) = built {
+            let _ = w.set_focus();
+        }
+    });
+    state::set_mode(Mode::Media);
+}
+
+/// Back on the pad in YouTube: close it and return to the menu.
+pub fn close_media() {
+    if let Some(w) = state::app().and_then(|a| a.get_webview_window("media")) {
+        let w2 = w.clone();
+        let _ = w.run_on_main_thread(move || {
+            let _ = w2.close();
+        });
+    }
+    show_menu();
+}
+
+// ---------- Discord (a child webview inside the menu) ----------
+
+const DISCORD_LABEL: &str = "discord";
+
+/// Show Discord's web app inside the given rectangle of the menu (logical px).
+pub fn show_discord(x: f64, y: f64, w: f64, h: f64) {
+    let Some(app) = state::app().cloned() else { return };
+    let a = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        if let Some(wv) = a.get_webview(DISCORD_LABEL) {
+            let _ = wv.set_position(LogicalPosition::new(x, y));
+            let _ = wv.set_size(LogicalSize::new(w, h));
+            let _ = wv.show();
+            return;
+        }
+        let Some(win) = a.get_window("main") else { return };
+        let url = "https://discord.com/app".parse().unwrap();
+        // Discord keeps you signed in through its own cookies in our WebView2 profile.
+        let builder = tauri::webview::WebviewBuilder::new(DISCORD_LABEL, WebviewUrl::External(url));
+        let _ = win.add_child(builder, LogicalPosition::new(x, y), LogicalSize::new(w, h));
+    });
+}
+
+/// Hide Discord but keep it running, so voice chat carries on.
+pub fn hide_discord() {
+    let Some(app) = state::app().cloned() else { return };
+    let a = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        if let Some(wv) = a.get_webview(DISCORD_LABEL) {
+            let _ = wv.hide();
+        }
+    });
+}
+
+/// Discord's own shortcuts: mute, deafen, quick switcher.
+pub fn discord_key(what: &str) {
+    let (mods, vk): (&[u16], u16) = match what {
+        "mute" => (&[inject::VK_CONTROL, inject::VK_SHIFT], b'M' as u16),
+        "deafen" => (&[inject::VK_CONTROL, inject::VK_SHIFT], b'D' as u16),
+        "switcher" => (&[inject::VK_CONTROL], b'K' as u16),
+        _ => return,
+    };
+    let Some(app) = state::app().cloned() else { return };
+    let a = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        if let Some(wv) = a.get_webview(DISCORD_LABEL) {
+            let _ = wv.set_focus();
+        }
+    });
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(80));
+        inject::chord(mods, vk);
+    });
+}
+
+// ---------- Pop-ups ----------
+
+/// A small pop-up in the top-right corner that never takes focus, shown even over games.
+pub fn toast(title: &str, body: &str) {
+    let Some(app) = state::app().cloned() else { return };
+    let q = format!("toast.html?t={}&b={}", enc(title), enc(body));
+    let a = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        if let Some(old) = a.get_webview_window("toast") {
+            let _ = old.close();
+        }
+        let built = WebviewWindowBuilder::new(&a, "toast", WebviewUrl::App(q.into()))
+            .title("Steam Potato")
+            .decorations(false)
+            .always_on_top(true)
+            .skip_taskbar(true)
+            .focused(false)
+            .resizable(false)
+            .transparent(true)
+            .shadow(false)
+            .inner_size(520.0, 132.0)
+            .visible(false)
+            .build();
+        if let Ok(w) = built {
+            if let Ok(Some(mon)) = w.primary_monitor() {
+                let scale = mon.scale_factor();
+                let size = mon.size().to_logical::<f64>(scale);
+                let pos = mon.position().to_logical::<f64>(scale);
+                let _ = w.set_position(LogicalPosition::new(pos.x + size.width - 560.0, pos.y + 40.0));
+            }
+            no_activate(&w);
+            let _ = w.show();
+            let w2 = w.clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_secs(7));
+                let _ = w2.close();
+            });
+        }
+    });
+}
+
+fn enc(s: &str) -> String {
+    s.bytes()
+        .map(|b| match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => (b as char).to_string(),
+            _ => format!("%{b:02X}"),
+        })
+        .collect()
+}
+
+pub fn low_battery(p: &PadInfo) {
+    // Steam warns about its own controller while Big Picture is open.
+    if p.kind == "steam" && state::big_picture() {
+        return;
+    }
+    toast("Controller battery low", &format!("Player {} · {} · {}%", p.player, p.name, p.battery));
+}
+
+// ---------- Big Picture ----------
+
+/// Watch for Big Picture. When it comes to the front, the menu gets out of the way.
+pub fn watch_big_picture() {
+    std::thread::spawn(|| {
+        let mut was_front = false;
+        let mut was_open = false;
+        loop {
+            let open = wins::find_title(BIG_PICTURE_TITLE);
+            let front = open.map(wins::is_foreground).unwrap_or(false);
+            state::set_big_picture(open.is_some());
+            if front && !was_front && matches!(state::mode(), Mode::Menu | Mode::Pointer) {
+                hide_menu(false);
+                toast("Steam Potato stepped aside", "Big Picture is in charge. Hold Back + Start for the menu.");
+            }
+            // Big Picture closed: come back, as a console would.
+            if was_open && open.is_none() && state::mode() == Mode::Hidden {
+                show_menu();
+            }
+            was_open = open.is_some();
+            was_front = front;
+            std::thread::sleep(Duration::from_millis(700));
+        }
+    });
+}
+
+/// Open Big Picture and step aside.
+pub fn open_big_picture() {
+    hide_menu(false);
+    crate::win::apps::shell_open("steam://open/bigpicture", "");
+}

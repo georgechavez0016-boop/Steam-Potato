@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Steam Potato</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="stage">
+
+  <header>
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Steam Potato</div>
+    <nav class="places" aria-label="Places">
+      <span class="kbd" style="margin-right:16px">LB</span>
+      <span class="place current" data-tab="home">Home</span>
+      <span class="place" data-tab="windows">Windows</span>
+      <span class="place" data-tab="discord">Discord</span>
+      <span class="place" data-tab="watch">Watch</span>
+      <span class="kbd" style="margin-left:16px">RB</span>
+    </nav>
+    <div class="status" id="status" aria-label="Controllers"></div>
+  </header>
+
+  <!-- Home -->
+  <main class="screen active" id="home">
+    <section class="live-row" aria-label="Now playing and time">
+      <div class="live idle" id="live">Nothing running yet. Pick something below.</div>
+      <div class="clock"><span class="time" id="time">--:--</span><span class="date" id="date"></span></div>
+    </section>
+    <section class="tiles" id="pins" aria-label="Apps"></section>
+  </main>
+
+  <!-- Windows -->
+  <main class="screen" id="windows">
+    <div class="win-layout">
+      <div class="win-list" id="win-list"><h2>Open windows</h2></div>
+      <aside class="detail" id="win-detail">
+        <h2>Selected</h2>
+        <div class="name" id="win-name">-</div>
+        <div class="row"><b>A</b>Switch to it</div>
+        <div class="row"><b>X</b>Minimize</div>
+        <div class="row"><b>Y</b>Close window</div>
+        <p>Close asks the app nicely first, so you can still save. Frozen? Hold Y for two seconds to force close it.</p>
+      </aside>
+    </div>
+    <footer class="legend"><span><b>D-pad</b> Move</span><span><b>B</b> Back</span><span>Hold <b>Back + Start</b> anywhere to open this menu</span></footer>
+  </main>
+
+  <!-- Discord -->
+  <main class="screen" id="discord">
+    <div class="dc-layout">
+      <div class="dc-side">
+        <h2>Quick controls</h2>
+        <button class="menu-item f" data-act="dc-point">Point and click<small>Right trackpad or stick</small></button>
+        <button class="menu-item f" data-act="dc-mute">Mute mic</button>
+        <button class="menu-item f" data-act="dc-deafen">Deafen</button>
+        <button class="menu-item f" data-act="dc-switcher">Jump to a channel</button>
+        <button class="menu-item f" data-act="keyboard">Type a message</button>
+        <p>First time? Pick <b>Log in with QR code</b> and scan it with the Discord app on your phone. Voice keeps running when the menu hides.</p>
+      </div>
+      <div class="dc-slot" id="dc-slot">Loading Discord…</div>
+    </div>
+  </main>
+
+  <!-- Watch -->
+  <main class="screen" id="watch">
+    <div class="watch-top">
+      <section class="tiles" id="services" aria-label="Streaming"></section>
+      <section class="cast" aria-label="Cast to this PC">
+        <div class="head"><span class="tag">Ready to receive</span><span class="title" id="cast-title">Cast to this PC</span></div>
+        <div class="opts">
+          <button class="pill f" data-cast="youtube">YouTube: link with TV code</button>
+          <button class="pill f" data-cast="spotify">Spotify: pick this PC in Devices</button>
+          <button class="pill f" data-cast="android">Android: cast your screen</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- The dock: circles act. Shown on Home and Watch. -->
+  <footer class="dock-row" id="dock-row">
+    <span></span>
+    <nav class="dock" aria-label="Quick actions">
+      <button class="dock-btn f" data-act="mouse"><span class="circle" data-icon="mouse"></span><span class="dock-label">Mouse</span></button>
+      <button class="dock-btn f" data-act="keyboard"><span class="circle" data-icon="keyboard"></span><span class="dock-label">Keyboard</span></button>
+      <button class="dock-btn f" data-act="volume" id="dock-volume"><span class="circle"><svg class="ring" width="96" height="96" viewBox="0 0 96 96" aria-hidden="true"><circle id="vol-ring" cx="48" cy="48" r="44" fill="none" stroke="#E9EDF2" stroke-width="4" stroke-linecap="round" stroke-dasharray="0 276.5" transform="rotate(-90 48 48)"/></svg><span data-icon="volume"></span></span><span class="dock-label" id="vol-label">Volume</span></button>
+      <button class="dock-btn f" data-act="output" id="dock-output"><span class="circle" data-icon="headphones"></span><span class="dock-label" id="out-label">Sound output</span></button>
+      <button class="dock-btn f" data-act="pair"><span class="circle" data-icon="bluetooth"></span><span class="dock-label">Pair</span></button>
+      <button class="dock-btn f" data-act="power" id="dock-power"><span class="circle" data-icon="power"></span><span class="dock-label">Power</span></button>
+    </nav>
+    <div class="legend" id="legend"><span><b>A</b> Open</span><span><b>B</b> Hide menu</span></div>
+  </footer>
+
+  <!-- Popovers -->
+  <div class="popover" id="pop-volume" role="dialog" aria-label="Volume">
+    <h2>Volume</h2>
+    <div class="volume-row f" id="vol-row"><span id="vol-num">0</span><div class="vol-track"><div class="vol-fill" id="vol-fill"></div></div></div>
+    <button class="menu-item f" data-act="mute" id="mute-item">Mute</button>
+    <div class="hint">Left and right change the volume</div>
+  </div>
+  <div class="popover" id="pop-output" role="dialog" aria-label="Sound output">
+    <h2>Play sound on</h2>
+    <div id="out-list"></div>
+  </div>
+  <div class="popover" id="pop-power" role="dialog" aria-label="Power">
+    <button class="menu-item f" data-act="sleep">Sleep<small>Saves your game and apps</small></button>
+    <button class="menu-item f" data-act="restart" data-hold-a="1500">Restart<small>Hold A to confirm</small></button>
+    <button class="menu-item f" data-act="shutdown" data-hold-a="1500">Shut down<small>Hold A to confirm</small></button>
+  </div>
+
+  <!-- Pairing -->
+  <section class="layer" id="pair" aria-label="Pair a controller">
+    <div class="layer-head"><span class="kbd">B</span><h1>Pair a controller</h1><span class="sub" id="bt-status">Searching…</span></div>
+    <div class="pair-grid">
+      <div class="pair-col">
+        <h2>Found nearby</h2>
+        <div id="bt-found" class="pair-col"></div>
+        <h2>Connected now</h2>
+        <div id="bt-connected" class="pair-col"></div>
+        <h2>Wake from controller</h2>
+        <button class="dev-row f" data-act="wake-check">Can my controller wake this PC?<span class="state">A Check</span></button>
+        <div class="wake" id="wake-out"></div>
+      </div>
+      <div class="howto">
+        <div><b>Xbox</b>Hold the small pair button on top until the Xbox logo flashes fast.</div>
+        <div><b>PlayStation</b>Hold PS and Create (or Share) until the light bar blinks.</div>
+        <div><b>Switch Pro or Joy-Con</b>Hold the small sync button until the lights sweep.</div>
+        <div><b>Steam Controller</b>Plug in its wireless puck, or pair over Bluetooth with Valve's pairing steps.</div>
+        <div>Pairing uses a controller you already have connected. No mouse or keyboard needed.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Ambient mode -->
+  <section class="layer" id="ambient" aria-label="Ambient mode">
+    <div class="art" id="art-a"></div><div class="art" id="art-b"></div>
+    <div class="shade"></div>
+    <div class="info"><span class="time" id="amb-time"></span><span class="date" id="amb-date"></span><div class="pads" id="amb-pads"></div></div>
+    <div class="press">Press any button</div>
+  </section>
+
+  <div class="pointer-hint">Pointer on · <b>A</b> click · <b>X</b> right-click · <b>Y</b> keyboard · <b>B</b> back to quick controls</div>
+  <div id="note" role="status"></div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

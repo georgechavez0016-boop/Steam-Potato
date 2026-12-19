@@ -3060,6 +3060,7 @@ dependencies = [
  "tauri-plugin-autostart",
  "tauri-plugin-single-instance",
  "windows",
+ "windows-collections",
  "windows-core",
 ]
 

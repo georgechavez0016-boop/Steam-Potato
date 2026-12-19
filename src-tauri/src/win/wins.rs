@@ -154,6 +154,12 @@ pub fn focus(h: HWND) {
     }
 }
 
+pub fn minimize(h: HWND) {
+    unsafe {
+        let _ = ShowWindow(h, SW_MINIMIZE);
+    }
+}
+
 /// Ask politely, as if the user clicked the X.
 pub fn close(h: HWND) {
     unsafe {
@@ -171,6 +177,24 @@ pub fn kill(pid: u32) -> bool {
         let ok = TerminateProcess(p, 1).is_ok();
         let _ = CloseHandle(p);
         ok
+    }
+}
+
+/// Seconds since the process started, or 0 if unknown.
+pub fn started_secs_ago(pid: u32) -> u64 {
+    unsafe {
+        let Ok(p) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) else { return 0 };
+        let (mut c, mut e, mut k, mut u) = (FILETIME::default(), FILETIME::default(), FILETIME::default(), FILETIME::default());
+        let ok = GetProcessTimes(p, &mut c, &mut e, &mut k, &mut u).is_ok();
+        let _ = CloseHandle(p);
+        if !ok {
+            return 0;
+        }
+        let created = ((c.dwHighDateTime as u64) << 32) | c.dwLowDateTime as u64;
+        // FILETIME counts 100 ns steps since 1601; Unix time starts 11644473600 s later.
+        let created_unix = created / 10_000_000 - 11_644_473_600;
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+        now.saturating_sub(created_unix)
     }
 }
 

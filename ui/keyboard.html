@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Steam Potato keyboard</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  body { background: #0D1117; }
+  #kb { position: absolute; inset: 0; padding: 24px 40px 20px; display: flex; flex-direction: column; gap: 14px; border-top: 2px solid #647083; }
+  .top { display: flex; justify-content: space-between; align-items: center; font-size: 22px; color: #9AA4B2; }
+  .top b { color: #E9EDF2; }
+  .rows { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+  .r { flex: 1; display: flex; gap: 12px; justify-content: center; }
+  .k { flex: 1; max-width: 132px; border-radius: 16px; background: #161C25; display: flex; align-items: center; justify-content: center; font-size: 34px; font-weight: 500; }
+  .k.wide { max-width: 220px; font-size: 24px; }
+  .k.space { max-width: 640px; font-size: 24px; color: #9AA4B2; }
+  .k.on { background: #2A3240; }
+  .k.focused { outline: 5px solid #F2B544; outline-offset: 3px; background: #1F2733; }
+  .legend { justify-content: center; padding: 0; gap: 36px; }
+</style>
+</head>
+<body>
+<div id="kb">
+  <div class="top"><span>Typing into the app in front</span><span id="mode-name">abc</span></div>
+  <div class="rows" id="rows"></div>
+  <div class="legend"><span><b>A</b> Type</span><span><b>B</b> Backspace</span><span><b>X</b> Space</span><span><b>LT</b> Shift</span><span><b>RT</b> Symbols</span><span><b>Start</b> Enter</span><span><b>Y</b> Close</span></div>
+</div>
+<script>
+"use strict";
+const T = window.__TAURI__;
+const invoke = (c, a) => T.core.invoke(c, a).catch(() => null);
+const LAYOUTS = {
+  abc: ["1234567890", "qwertyuiop", "asdfghjkl'", "zxcvbnm,.?"],
+  sym: ["1234567890", "@#$%&*-+=/", "()[]{}<>:;", "!\"_~|\\^`.,"],
+};
+const SPECIAL = [["⇧", "shift", "wide"], ["123", "sym", "wide"], ["space", "space", "space"], ["⌫", "backspace", "wide"], [".com", ".com", "wide"], ["Enter", "enter", "wide"]];
+let layout = "abc", shift = false, fx = 0, fy = 0;
+
+function render() {
+  const rows = document.getElementById("rows");
+  rows.replaceChildren();
+  const all = LAYOUTS[layout].map((r) => [...r].map((c) => [shift ? c.toUpperCase() : c, "char", ""]));
+  all.push(SPECIAL);
+  all.forEach((row, y) => {
+    const r = document.createElement("div");
+    r.className = "r";
+    row.forEach(([label, kind, cls], x) => {
+      const k = document.createElement("div");
+      k.className = "k " + cls + (kind === "shift" && shift ? " on" : "") + (kind === "sym" && layout === "sym" ? " on" : "");
+      k.textContent = kind === "sym" && layout === "sym" ? "abc" : label;
+      k.dataset.kind = kind; k.dataset.label = label;
+      if (x === fx && y === fy) k.classList.add("focused");
+      r.append(k);
+    });
+    rows.append(r);
+  });
+  document.getElementById("mode-name").textContent = layout === "sym" ? "symbols" : shift ? "ABC" : "abc";
+  window.KEYS = all;
+}
+function press(kind, label) {
+  if (kind === "char") { invoke("osk_type", { text: label }); if (shift) { shift = false; render(); } }
+  else if (kind === "shift") { shift = !shift; render(); }
+  else if (kind === "sym") { layout = layout === "sym" ? "abc" : "sym"; render(); }
+  else if (kind === ".com") invoke("osk_type", { text: ".com" });
+  else invoke("osk_key", { name: kind });
+}
+function moveFocus(dx, dy) {
+  const all = window.KEYS;
+  const oldLen = all[fy].length;
+  fy = (fy + dy + all.length) % all.length;
+  if (dy) fx = Math.round(fx * (all[fy].length - 1) / Math.max(1, oldLen - 1));
+  fx = (fx + dx + all[fy].length) % all[fy].length;
+  render();
+}
+T.event.listen("pad", ({ payload: { b } }) => {
+  switch (b) {
+    case "up": moveFocus(0, -1); break;
+    case "down": moveFocus(0, 1); break;
+    case "left": moveFocus(-1, 0); break;
+    case "right": moveFocus(1, 0); break;
+    case "a": { const [label, kind] = window.KEYS[fy][fx]; press(kind, label); break; }
+    case "b": invoke("osk_key", { name: "backspace" }); break;
+    case "x": invoke("osk_key", { name: "space" }); break;
+    case "start": invoke("osk_key", { name: "enter" }); break;
+    case "lt": shift = !shift; render(); break;
+    case "rt": layout = layout === "sym" ? "abc" : "sym"; render(); break;
+  }
+});
+T.event.listen("opened", () => { shift = false; layout = "abc"; render(); });
+render();
+</script>
+</body>
+</html>

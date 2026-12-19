@@ -17,7 +17,19 @@ use sdl3_sys::gamepad::*;
 use sdl3_sys::hints::*;
 use sdl3_sys::init::*;
 use sdl3_sys::joystick::*;
+use sdl3_sys::hidapi::*;
 use sdl3_sys::power::*;
+use std::sync::atomic::{AtomicU8, Ordering};
+
+/// A haptic click waiting to be played: 0 none, 1 tick, 2 click.
+static HAPTIC: AtomicU8 = AtomicU8::new(0);
+
+/// Ask for a small click on Steam Controllers (played on the controller thread).
+pub fn haptic(strong: bool) {
+    if state::config().haptics {
+        HAPTIC.store(if strong { 2 } else { 1 }, Ordering::Relaxed);
+    }
+}
 
 /// Buttons by SDL's positional numbering (south = bottom face button).
 const NAMES: [&str; 22] = [
@@ -51,6 +63,17 @@ struct Pad {
     /// Finger state per trackpad: (down, x, y).
     touch: [(bool, f32, f32); 2],
     low_warned: bool,
+    /// Raw HID handle for haptic commands (2026 Steam Controller only).
+    hid: *mut SDL_hid_device,
+}
+
+/// Play a click through Valve's haptic command report (0x82: side, kind, gain).
+/// Side 2 = both pads; kind 1 = tick, 2 = click.
+unsafe fn play_haptic(p: &Pad, kind: u8, gain: i8) {
+    if !p.hid.is_null() {
+        let buf = [0x82u8, 2, kind, gain as u8];
+        SDL_hid_write(p.hid, buf.as_ptr(), buf.len());
+    }
 }
 
 #[derive(Default)]
@@ -142,11 +165,11 @@ unsafe fn run() {
         while SDL_PollEvent(&mut ev) {
             let ty = SDL_EventType(ev.r#type as _);
             if ty == SDL_EVENT_GAMEPAD_ADDED {
-                let which = ev.gdevice.which;
+                let which = ev.gdevice.which.0;
                 if pads.contains_key(&which) {
                     continue;
                 }
-                let gp = SDL_OpenGamepad(which);
+                let gp = SDL_OpenGamepad(SDL_JoystickID(which));
                 if gp.is_null() {
                     continue;
                 }
@@ -167,13 +190,23 @@ unsafe fn run() {
                     triggers: [false; 2],
                     touch: [(false, 0.0, 0.0); 2],
                     low_warned: false,
+                    hid: std::ptr::null_mut(),
                 };
+                if pad.info.kind == "steam" {
+                    let path = SDL_GetGamepadPath(gp);
+                    if !path.is_null() {
+                        pad.hid = SDL_hid_open_path(path);
+                    }
+                }
                 SDL_SetGamepadPlayerIndex(gp, (player - 1) as i32);
                 read_power(&mut pad);
                 pads.insert(which, pad);
                 publish(&pads);
             } else if ty == SDL_EVENT_GAMEPAD_REMOVED {
-                if let Some(p) = pads.remove(&ev.gdevice.which) {
+                if let Some(p) = pads.remove(&ev.gdevice.which.0) {
+                    if !p.hid.is_null() {
+                        SDL_hid_close(p.hid);
+                    }
                     SDL_CloseGamepad(p.ptr);
                 }
                 // Renumber players so the capsules stay 1, 2, 3...
@@ -189,7 +222,7 @@ unsafe fn run() {
             } else if ty == SDL_EVENT_GAMEPAD_BUTTON_DOWN || ty == SDL_EVENT_GAMEPAD_BUTTON_UP {
                 let b = ev.gbutton.button as usize;
                 let down = ev.gbutton.down;
-                let which = ev.gbutton.which;
+                let which = ev.gbutton.which.0;
                 if let Some(p) = pads.get_mut(&which) {
                     if b < 32 {
                         let held_ms = p.down_at[b].map(|t| t.elapsed().as_millis() as u64).unwrap_or(0);
@@ -202,7 +235,7 @@ unsafe fn run() {
                     }
                 }
             } else if ty == SDL_EVENT_GAMEPAD_AXIS_MOTION {
-                if let Some(p) = pads.get_mut(&ev.gaxis.which) {
+                if let Some(p) = pads.get_mut(&ev.gaxis.which.0) {
                     let a = ev.gaxis.axis as usize;
                     if a < 6 {
                         p.axes[a] = ev.gaxis.value;
@@ -224,7 +257,7 @@ unsafe fn run() {
             {
                 let t = ev.gtouchpad;
                 if t.finger == 0 {
-                    if let Some(p) = pads.get_mut(&t.which) {
+                    if let Some(p) = pads.get_mut(&t.which.0) {
                         let idx = if t.touchpad == 1 { 1 } else { 0 };
                         // PlayStation pads have one touchpad: treat it as the "right" (pointer) pad.
                         let idx = if p.info.kind == "playstation" { 1 } else { idx };
@@ -361,6 +394,14 @@ unsafe fn run() {
             }
         }
 
+        // 7. Haptic clicks requested since the last pass.
+        let h = HAPTIC.swap(0, Ordering::Relaxed);
+        if h != 0 {
+            for p in pads.values() {
+                play_haptic(p, h, cfg.haptic_gain);
+            }
+        }
+
         // Poll fast while the user is driving something, slowly while hidden.
         let sleep = if mode == Mode::Hidden { 16 } else { 8 };
         std::thread::sleep(Duration::from_millis(sleep));
@@ -370,6 +411,10 @@ unsafe fn run() {
 /// A button went down or up on a pad.
 unsafe fn on_button(mode: Mode, b: usize, down: bool, held_ms: u64, in_combo: bool, combo: &[usize], p: &Pad) {
     let name = NAMES.get(b).copied().unwrap_or("other");
+    // Pressing a trackpad down always gets a click under the thumb, in every mode but Hidden.
+    if down && mode != Mode::Hidden && matches!(name, "padclick" | "misc2") && p.info.kind == "steam" {
+        haptic(true);
+    }
     match mode {
         Mode::Hidden => {}
         Mode::Mouse | Mode::Pointer => {
@@ -390,8 +435,8 @@ unsafe fn on_button(mode: Mode, b: usize, down: bool, held_ms: u64, in_combo: bo
 
 /// Send a press to the menu, the keyboard, or the media player as keys.
 fn forward(mode: Mode, name: &'static str, down: bool, held_ms: u64, in_combo: bool, combo: &[usize], p: &Pad) {
-    // Directions come from the repeat logic instead.
-    if matches!(name, "up" | "down" | "left" | "right") {
+    // Directions come from the repeat logic instead; grip and stick touch sensors are ignored.
+    if matches!(name, "up" | "down" | "left" | "right" | "other") {
         return;
     }
     // A combo button fires on release, and only if the combo didn't happen.
@@ -415,7 +460,14 @@ fn forward(mode: Mode, name: &'static str, down: bool, held_ms: u64, in_combo: b
 
 fn on_named(mode: Mode, name: &'static str, _down: bool) {
     match mode {
-        Mode::Menu | Mode::Pointer => state::emit_main("pad", serde_json::json!({ "b": name })),
+        Mode::Menu | Mode::Pointer => {
+            match name {
+                "up" | "down" | "left" | "right" | "lb" | "rb" => haptic(false),
+                "a" => haptic(true),
+                _ => {}
+            }
+            state::emit_main("pad", serde_json::json!({ "b": name }))
+        }
         Mode::Keyboard => {
             if name == "y" {
                 crate::actions::close_keyboard();
