@@ -424,10 +424,10 @@ unsafe fn on_button(mode: Mode, b: usize, down: bool, held_ms: u64, in_combo: bo
             let desktop = mode == Mode::Mouse;
             match name {
                 "a" | "padclick" | "misc2" => inject::mouse_button(true, down),
-                "b" if desktop => inject::mouse_button(false, down),
-                "x" if !desktop => inject::mouse_button(false, down),
+                // Same buttons in both cursor modes: X right-clicks, B leaves.
+                "x" => inject::mouse_button(false, down),
+                "b" if desktop && down => crate::actions::show_menu(),
                 "y" if desktop && down => crate::actions::open_keyboard(),
-                "x" if desktop && down => crate::actions::open_keyboard(),
                 _ if !desktop => forward(mode, name, down, held_ms, in_combo, combo, p),
                 _ => {}
             }

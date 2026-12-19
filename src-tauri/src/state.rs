@@ -111,8 +111,8 @@ fn announce_mode() {
         }
         let (title, body) = match m {
             Mode::Menu => ("Menu", "D-pad or stick moves · A select · B back"),
-            Mode::Pointer => ("Pointer", "Stick or trackpad moves · A click · D-pad back to menu"),
-            Mode::Mouse => ("Mouse mode", "Stick moves · A click · B right-click · Y keyboard"),
+            Mode::Pointer => ("Pointer", "Stick or trackpad moves · A click · X right-click · B back"),
+            Mode::Mouse => ("Mouse mode", "Stick moves · A click · X right-click · Y keyboard · B menu"),
             Mode::Keyboard => ("Keyboard", "A type · B backspace · Y close"),
             Mode::Media => ("Media", "Buttons control the player · Back + Start for the menu"),
             Mode::Hidden => ("Controller back to your game", "Hold Back + Start for the menu"),

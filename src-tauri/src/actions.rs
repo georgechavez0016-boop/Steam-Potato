@@ -72,6 +72,18 @@ pub fn hide_menu(resume: bool) {
         });
     }
     state::set_mode(Mode::Hidden);
+    // Make sure it really went: if the window is still up a moment later,
+    // hide it straight through Win32.
+    std::thread::spawn(|| {
+        std::thread::sleep(Duration::from_millis(150));
+        if matches!(state::mode(), Mode::Hidden | Mode::Mouse) {
+            if let Some(h) = main_hwnd() {
+                if wins::is_visible(h) {
+                    wins::force_hide(h);
+                }
+            }
+        }
+    });
     if resume {
         if let Some(np) = state::now_playing() {
             if wins::is_alive(np.hwnd) {

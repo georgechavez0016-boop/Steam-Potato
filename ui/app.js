@@ -511,7 +511,8 @@ listen("controllers", (list) => { ui.controllers = list || []; renderControllers
 listen("now-playing", (np) => { ui.nowPlaying = np; renderLive(); });
 listen("mode", ({ mode }) => {
   ui.mode = mode;
-  document.body.classList.toggle("pointer", mode === "pointer");
+  // Show the cursor whenever the stick drives it (Discord pointer or mouse mode).
+  document.body.classList.toggle("pointer", mode === "pointer" || mode === "mouse");
 });
 listen("goto", ({ tab }) => showTab(tab));
 listen("bt-devices", (list) => { btFound = list || []; renderBt(); });
