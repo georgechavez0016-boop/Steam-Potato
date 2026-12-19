@@ -1,0 +1,179 @@
+//! Open windows: listing them for the Windows tab, switching, closing and
+//! force-closing, and finding out what is in front (Now Playing).
+
+use super::icons;
+use serde::Serialize;
+use windows::core::{BOOL, PWSTR};
+use windows::Win32::Foundation::*;
+use windows::Win32::Graphics::Dwm::*;
+use windows::Win32::System::Threading::*;
+use windows::Win32::UI::Input::KeyboardAndMouse::*;
+use windows::Win32::UI::WindowsAndMessaging::*;
+
+#[derive(Clone, Debug, Serialize)]
+pub struct WinInfo {
+    pub hwnd: isize,
+    pub pid: u32,
+    pub title: String,
+    pub exe: String,
+    pub icon: String,
+    pub tint: String,
+}
+
+fn our_pid() -> u32 {
+    std::process::id()
+}
+
+unsafe fn title_of(h: HWND) -> String {
+    let len = GetWindowTextLengthW(h);
+    if len <= 0 {
+        return String::new();
+    }
+    let mut buf = vec![0u16; len as usize + 1];
+    let n = GetWindowTextW(h, &mut buf);
+    String::from_utf16_lossy(&buf[..n as usize])
+}
+
+pub fn exe_of(pid: u32) -> String {
+    unsafe {
+        let Ok(proc) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) else { return String::new() };
+        let mut buf = vec![0u16; 1024];
+        let mut len = buf.len() as u32;
+        let ok = QueryFullProcessImageNameW(proc, PROCESS_NAME_WIN32, PWSTR(buf.as_mut_ptr()), &mut len).is_ok();
+        let _ = CloseHandle(proc);
+        if ok {
+            String::from_utf16_lossy(&buf[..len as usize])
+        } else {
+            String::new()
+        }
+    }
+}
+
+unsafe fn pid_of(h: HWND) -> u32 {
+    let mut pid = 0u32;
+    GetWindowThreadProcessId(h, Some(&mut pid));
+    pid
+}
+
+/// A window a person would think of as "an open app".
+unsafe fn is_app_window(h: HWND) -> bool {
+    if !IsWindowVisible(h).as_bool() || !GetWindow(h, GW_OWNER).unwrap_or_default().is_invalid() {
+        return false;
+    }
+    let ex = GetWindowLongW(h, GWL_EXSTYLE) as u32;
+    if ex & WS_EX_TOOLWINDOW.0 != 0 && ex & WS_EX_APPWINDOW.0 == 0 {
+        return false;
+    }
+    // Hidden UWP frames and windows on other virtual desktops are "cloaked".
+    let mut cloaked = 0u32;
+    let _ = DwmGetWindowAttribute(h, DWMWA_CLOAKED, &mut cloaked as *mut _ as *mut _, 4);
+    if cloaked != 0 {
+        return false;
+    }
+    let title = title_of(h);
+    if title.is_empty() || title == "Program Manager" {
+        return false;
+    }
+    pid_of(h) != our_pid()
+}
+
+unsafe fn info(h: HWND) -> WinInfo {
+    let pid = pid_of(h);
+    let exe = exe_of(pid);
+    let ic = if exe.is_empty() { icons::Icon::default() } else { icons::for_path(&exe) };
+    WinInfo { hwnd: h.0 as isize, pid, title: title_of(h), exe, icon: ic.png, tint: ic.tint }
+}
+
+/// Open app windows, front-most first.
+pub fn list() -> Vec<WinInfo> {
+    unsafe extern "system" fn cb(h: HWND, l: LPARAM) -> BOOL {
+        let v = &mut *(l.0 as *mut Vec<HWND>);
+        if is_app_window(h) {
+            v.push(h);
+        }
+        TRUE
+    }
+    let mut hs: Vec<HWND> = Vec::new();
+    unsafe {
+        let _ = EnumWindows(Some(cb), LPARAM(&mut hs as *mut _ as isize));
+        hs.into_iter().map(|h| info(h)).collect()
+    }
+}
+
+/// The app in front, unless it is us, the desktop or the taskbar.
+pub fn foreground() -> Option<WinInfo> {
+    unsafe {
+        let h = GetForegroundWindow();
+        if h.is_invalid() || !is_app_window(h) {
+            return None;
+        }
+        Some(info(h))
+    }
+}
+
+/// The first app window whose title contains `needle`.
+pub fn find_title(needle: &str) -> Option<HWND> {
+    unsafe extern "system" fn cb(h: HWND, l: LPARAM) -> BOOL {
+        let (needle, out) = &mut *(l.0 as *mut (&str, Option<HWND>));
+        if IsWindowVisible(h).as_bool() && title_of(h).contains(*needle) {
+            *out = Some(h);
+            return FALSE;
+        }
+        TRUE
+    }
+    let mut ctx: (&str, Option<HWND>) = (needle, None);
+    unsafe {
+        let _ = EnumWindows(Some(cb), LPARAM(&mut ctx as *mut _ as isize));
+    }
+    ctx.1
+}
+
+pub fn is_foreground(h: HWND) -> bool {
+    unsafe { GetForegroundWindow() == h }
+}
+
+pub fn hwnd(v: isize) -> HWND {
+    HWND(v as *mut _)
+}
+
+/// Bring a window to the front. Windows only lets the app that last had input
+/// take focus, so tap Alt first (the usual trick) to be allowed to.
+pub fn focus(h: HWND) {
+    unsafe {
+        let alt = |up: bool| INPUT {
+            r#type: INPUT_KEYBOARD,
+            Anonymous: INPUT_0 {
+                ki: KEYBDINPUT { wVk: VK_MENU, wScan: 0, dwFlags: if up { KEYEVENTF_KEYUP } else { KEYBD_EVENT_FLAGS(0) }, time: 0, dwExtraInfo: 0 },
+            },
+        };
+        SendInput(&[alt(false), alt(true)], std::mem::size_of::<INPUT>() as i32);
+        if IsIconic(h).as_bool() {
+            let _ = ShowWindow(h, SW_RESTORE);
+        }
+        let _ = SetForegroundWindow(h);
+    }
+}
+
+/// Ask politely, as if the user clicked the X.
+pub fn close(h: HWND) {
+    unsafe {
+        let _ = PostMessageW(Some(h), WM_CLOSE, WPARAM(0), LPARAM(0));
+    }
+}
+
+/// End the process outright, for a frozen game.
+pub fn kill(pid: u32) -> bool {
+    if pid == 0 || pid == our_pid() {
+        return false;
+    }
+    unsafe {
+        let Ok(p) = OpenProcess(PROCESS_TERMINATE, false, pid) else { return false };
+        let ok = TerminateProcess(p, 1).is_ok();
+        let _ = CloseHandle(p);
+        ok
+    }
+}
+
+pub fn is_alive(h: isize) -> bool {
+    unsafe { IsWindow(Some(hwnd(h))).as_bool() }
+}
