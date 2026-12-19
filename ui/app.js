@@ -10,7 +10,10 @@ const invoke = (cmd, args) => T.core.invoke(cmd, args).catch((e) => {
   if (!QUIET.has(cmd)) note("That didn't work" + (e ? `: ${String(e).slice(0, 80)}` : ""));
   return null;
 });
-const listen = (ev, fn) => T.event.listen(ev, (e) => fn(e.payload));
+// Listen only to events sent to this window: a plain global listen also hears
+// the keyboard's events, so one press would act in both places.
+const ME = T.webviewWindow.getCurrentWebviewWindow();
+const listen = (ev, fn) => ME.listen(ev, (e) => fn(e.payload));
 
 // ---------- Tiny DOM helpers (text always goes in as text, never as HTML) ----------
 function el(tag, props = {}, ...kids) {
@@ -469,6 +472,8 @@ function onPadUp({ b, ms }) {
 // ---------- Controller input ----------
 function onPad({ b }) {
   ui.idleSince = Date.now();
+  // While the on-screen keyboard is open, the controller belongs to it.
+  if (ui.mode === "keyboard") return;
   if (ui.layer === "ambient") { stopAmbient(); return; }
   if (ui.mode === "pointer") {
     // In pointer mode only a few buttons reach the page; the rest drive the cursor.

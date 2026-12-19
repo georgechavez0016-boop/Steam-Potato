@@ -121,10 +121,10 @@ pub fn open_keyboard() {
 
 pub fn close_keyboard() {
     if let Some(osk) = state::app().and_then(|a| a.get_webview_window("osk")) {
-        let o = osk.clone();
-        let _ = osk.run_on_main_thread(move || {
-            let _ = o.hide();
-        });
+        let _ = osk.hide();
+    }
+    if state::mode() != Mode::Keyboard {
+        return;
     }
     let back = state::keyboard_return();
     state::set_mode(if back == Mode::Keyboard { Mode::Hidden } else { back });
