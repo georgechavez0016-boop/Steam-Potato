@@ -162,7 +162,10 @@ pub fn open_youtube() {
     let Some(app) = state::app().cloned() else { return };
     hide_discord();
     let a = app.clone();
-    let _ = app.run_on_main_thread(move || {
+    // Build off the main thread: creating a webview waits on the main thread,
+    // so doing it there (or in a sync command) hangs the app.
+    drop(app);
+    std::thread::spawn(move || {
         if let Some(w) = a.get_webview_window("media") {
             let _ = w.show();
             let _ = w.set_focus();
@@ -202,7 +205,10 @@ const DISCORD_LABEL: &str = "discord";
 pub fn show_discord(x: f64, y: f64, w: f64, h: f64) {
     let Some(app) = state::app().cloned() else { return };
     let a = app.clone();
-    let _ = app.run_on_main_thread(move || {
+    // Build off the main thread: creating a webview waits on the main thread,
+    // so doing it there (or in a sync command) hangs the app.
+    drop(app);
+    std::thread::spawn(move || {
         if let Some(wv) = a.get_webview(DISCORD_LABEL) {
             let _ = wv.set_position(LogicalPosition::new(x, y));
             let _ = wv.set_size(LogicalSize::new(w, h));
@@ -213,7 +219,9 @@ pub fn show_discord(x: f64, y: f64, w: f64, h: f64) {
         let url = "https://discord.com/app".parse().unwrap();
         // Discord keeps you signed in through its own cookies in our WebView2 profile.
         let builder = tauri::webview::WebviewBuilder::new(DISCORD_LABEL, WebviewUrl::External(url));
-        let _ = win.add_child(builder, LogicalPosition::new(x, y), LogicalSize::new(w, h));
+        if let Err(e) = win.add_child(builder, LogicalPosition::new(x, y), LogicalSize::new(w, h)) {
+            state::emit_main("note", serde_json::json!({ "text": format!("Discord didn't open: {e}") }));
+        }
     });
 }
 
@@ -256,7 +264,10 @@ pub fn toast(title: &str, body: &str) {
     let Some(app) = state::app().cloned() else { return };
     let q = format!("toast.html?t={}&b={}", enc(title), enc(body));
     let a = app.clone();
-    let _ = app.run_on_main_thread(move || {
+    // Build off the main thread: creating a webview waits on the main thread,
+    // so doing it there (or in a sync command) hangs the app.
+    drop(app);
+    std::thread::spawn(move || {
         if let Some(old) = a.get_webview_window("toast") {
             let _ = old.close();
         }

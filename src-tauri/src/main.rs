@@ -13,11 +13,15 @@ use tauri::tray::TrayIconBuilder;
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 use win::{apps, audio, bt, power, steam, wake, wins};
 
+// Every command is async: Tauri runs sync commands on the main thread, and a
+// command that builds a webview there (Discord, YouTube, pop-ups) waits on
+// that same thread forever, which jams every command after it.
+
 // ---------- Home ----------
 
 /// Everything Home needs on first paint.
 #[tauri::command]
-fn get_state() -> Value {
+async fn get_state() -> Value {
     let cfg = state::config();
     json!({
         "controllers": state::controllers(),
@@ -36,7 +40,7 @@ async fn pin_tiles() -> Value {
 }
 
 #[tauri::command]
-fn launch_pin(index: usize) -> bool {
+async fn launch_pin(index: usize) -> bool {
     let cfg = state::config();
     let Some(pin) = cfg.pins.get(index) else { return false };
     match pin.target.as_str() {
@@ -56,12 +60,12 @@ fn launch_pin(index: usize) -> bool {
 }
 
 #[tauri::command]
-fn hide_menu(resume: bool) {
+async fn hide_menu(resume: bool) {
     actions::hide_menu(resume);
 }
 
 #[tauri::command]
-fn now_playing_close(force: bool) -> bool {
+async fn now_playing_close(force: bool) -> bool {
     let Some(np) = state::now_playing() else { return false };
     let ok = if force {
         wins::kill(np.pid)
@@ -83,7 +87,7 @@ async fn list_windows() -> Value {
 }
 
 #[tauri::command]
-fn focus_window(hwnd: isize) {
+async fn focus_window(hwnd: isize) {
     actions::hide_menu(false);
     std::thread::spawn(move || {
         std::thread::sleep(std::time::Duration::from_millis(60));
@@ -92,17 +96,17 @@ fn focus_window(hwnd: isize) {
 }
 
 #[tauri::command]
-fn close_window(hwnd: isize) {
+async fn close_window(hwnd: isize) {
     wins::close(wins::hwnd(hwnd));
 }
 
 #[tauri::command]
-fn minimize_window(hwnd: isize) {
+async fn minimize_window(hwnd: isize) {
     wins::minimize(wins::hwnd(hwnd));
 }
 
 #[tauri::command]
-fn kill_window(pid: u32) -> bool {
+async fn kill_window(pid: u32) -> bool {
     let ok = wins::kill(pid);
     if state::now_playing().map(|n| n.pid == pid).unwrap_or(false) {
         state::set_now_playing(None);
@@ -113,12 +117,12 @@ fn kill_window(pid: u32) -> bool {
 // ---------- Dock ----------
 
 #[tauri::command]
-fn mouse_mode() {
+async fn mouse_mode() {
     actions::mouse_mode();
 }
 
 #[tauri::command]
-fn set_pointer(on: bool) {
+async fn set_pointer(on: bool) {
     let m = state::mode();
     if on && m == state::Mode::Menu {
         state::set_mode(state::Mode::Pointer);
@@ -128,37 +132,37 @@ fn set_pointer(on: bool) {
 }
 
 #[tauri::command]
-fn open_keyboard() {
+async fn open_keyboard() {
     actions::open_keyboard();
 }
 
 #[tauri::command]
-fn close_keyboard() {
+async fn close_keyboard() {
     actions::close_keyboard();
 }
 
 #[tauri::command]
-fn osk_type(text: String) {
+async fn osk_type(text: String) {
     win::inject::type_text(&text);
 }
 
 #[tauri::command]
-fn osk_key(name: String) {
+async fn osk_key(name: String) {
     actions::osk_key(&name);
 }
 
 #[tauri::command]
-fn get_volume() -> Value {
+async fn get_volume() -> Value {
     json!(audio::get_volume())
 }
 
 #[tauri::command]
-fn set_volume(level: u32) -> Value {
+async fn set_volume(level: u32) -> Value {
     json!(audio::set_volume(level))
 }
 
 #[tauri::command]
-fn set_mute(muted: bool) -> Value {
+async fn set_mute(muted: bool) -> Value {
     json!(audio::set_mute(muted))
 }
 
@@ -168,12 +172,12 @@ async fn list_outputs() -> Value {
 }
 
 #[tauri::command]
-fn set_output(id: String) -> bool {
+async fn set_output(id: String) -> bool {
     audio::set_output(&id)
 }
 
 #[tauri::command]
-fn power_action(action: String) -> bool {
+async fn power_action(action: String) -> bool {
     match action.as_str() {
         "sleep" => {
             actions::hide_menu(false);
@@ -186,7 +190,7 @@ fn power_action(action: String) -> bool {
 }
 
 #[tauri::command]
-fn bt_scan(on: bool) -> Result<(), String> {
+async fn bt_scan(on: bool) -> Result<(), String> {
     if on {
         bt::start_scan().map_err(|e| e.message().to_string())
     } else {
@@ -203,17 +207,17 @@ async fn bt_pair(id: String) -> String {
 // ---------- Discord ----------
 
 #[tauri::command]
-fn discord_show(x: f64, y: f64, w: f64, h: f64) {
+async fn discord_show(x: f64, y: f64, w: f64, h: f64) {
     actions::show_discord(x, y, w, h);
 }
 
 #[tauri::command]
-fn discord_hide() {
+async fn discord_hide() {
     actions::hide_discord();
 }
 
 #[tauri::command]
-fn discord_key(what: String) {
+async fn discord_key(what: String) {
     actions::discord_key(&what);
 }
 
@@ -225,7 +229,7 @@ async fn service_tiles() -> Value {
 }
 
 #[tauri::command]
-fn open_service(index: usize) -> bool {
+async fn open_service(index: usize) -> bool {
     let cfg = state::config();
     let Some(s) = cfg.services.get(index) else { return false };
     if s.url == "youtube-tv" {
@@ -237,7 +241,7 @@ fn open_service(index: usize) -> bool {
 }
 
 #[tauri::command]
-fn open_cast(kind: String) -> bool {
+async fn open_cast(kind: String) -> bool {
     match kind.as_str() {
         "youtube" => {
             actions::open_youtube();

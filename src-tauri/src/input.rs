@@ -121,7 +121,10 @@ unsafe fn read_power(pad: &mut Pad) -> bool {
     let mut pct: std::ffi::c_int = -1;
     let st = SDL_GetGamepadPowerInfo(pad.ptr, &mut pct);
     let conn = SDL_GetGamepadConnectionState(pad.ptr);
-    let wired = conn == SDL_JOYSTICK_CONNECTION_WIRED || st == SDL_POWERSTATE_NO_BATTERY;
+    // A wireless dongle (like the Steam Controller's puck) is a USB device, so SDL can
+    // call it wired. Trust the battery instead: a pad running on its battery is wireless.
+    let on_battery = st == SDL_POWERSTATE_ON_BATTERY || (pct >= 0 && st != SDL_POWERSTATE_NO_BATTERY && st != SDL_POWERSTATE_UNKNOWN);
+    let wired = st == SDL_POWERSTATE_NO_BATTERY || (conn == SDL_JOYSTICK_CONNECTION_WIRED && !on_battery);
     let charging = st == SDL_POWERSTATE_CHARGING || st == SDL_POWERSTATE_CHARGED;
     let battery = if st == SDL_POWERSTATE_NO_BATTERY { -1 } else { pct };
     let changed = pad.info.battery != battery || pad.info.charging != charging || pad.info.wired != wired;

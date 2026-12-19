@@ -3,7 +3,13 @@
 "use strict";
 
 const T = window.__TAURI__;
-const invoke = (cmd, args) => T.core.invoke(cmd, args).catch((e) => { console.error(cmd, e); return null; });
+// Commands that fail say so on screen instead of silently doing nothing.
+const QUIET = new Set(["discord_hide", "set_pointer", "get_volume", "list_outputs", "get_state", "pin_tiles", "service_tiles", "ambient_art"]);
+const invoke = (cmd, args) => T.core.invoke(cmd, args).catch((e) => {
+  console.error(cmd, e);
+  if (!QUIET.has(cmd)) note("That didn't work" + (e ? `: ${String(e).slice(0, 80)}` : ""));
+  return null;
+});
 const listen = (ev, fn) => T.event.listen(ev, (e) => fn(e.payload));
 
 // ---------- Tiny DOM helpers (text always goes in as text, never as HTML) ----------
@@ -534,3 +540,4 @@ document.addEventListener("click", (e) => {
   tick(); setInterval(tick, 10000);
   ensureFocus();
 })();
+listen("note", ({ text }) => note(text));
