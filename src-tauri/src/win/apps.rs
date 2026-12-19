@@ -96,9 +96,20 @@ pub fn service_tiles(services: &[Service]) -> Vec<Tile> {
     services
         .iter()
         .map(|s| {
+            // An installed app's own icon first, then the site's published logo.
             let ic = find_app(&s.app).map(|id| icons::for_path(&format!("shell:AppsFolder\\{id}"))).unwrap_or_default();
-            let tint = if ic.png.is_empty() { s.tint.clone() } else { ic.tint };
-            Tile { name: s.name.clone(), target: s.url.clone(), icon: ic.png, tint }
+            if !ic.png.is_empty() {
+                return Tile { name: s.name.clone(), target: s.url.clone(), icon: ic.png, tint: ic.tint };
+            }
+            let logo = super::siteicon::origin(&s.url).and_then(|o| {
+                let hit = super::siteicon::cached(&o);
+                if hit.is_none() {
+                    // Fetch in the background; the Watch tab reloads when it lands.
+                    super::siteicon::fetch_later(o, || crate::state::emit_main("services-changed", serde_json::json!({})));
+                }
+                hit
+            });
+            Tile { name: s.name.clone(), target: s.url.clone(), icon: logo.unwrap_or_default(), tint: s.tint.clone() }
         })
         .collect()
 }

@@ -88,11 +88,7 @@ async fn list_windows() -> Value {
 
 #[tauri::command]
 async fn focus_window(hwnd: isize) {
-    actions::hide_menu(false);
-    std::thread::spawn(move || {
-        std::thread::sleep(std::time::Duration::from_millis(60));
-        wins::focus(wins::hwnd(hwnd));
-    });
+    actions::switch_to(hwnd);
 }
 
 #[tauri::command]
@@ -125,6 +121,7 @@ async fn mouse_mode() {
 async fn set_pointer(on: bool) {
     let m = state::mode();
     if on && m == state::Mode::Menu {
+        win::inject::center_cursor();
         state::set_mode(state::Mode::Pointer);
     } else if !on && m == state::Mode::Pointer {
         state::set_mode(state::Mode::Menu);
@@ -328,6 +325,14 @@ fn main() {
                 if window.label() == "main" {
                     api.prevent_close();
                     actions::hide_menu(true);
+                }
+            }
+            // The menu came back by Alt+Tab, the taskbar or a click: the
+            // controller should drive it, same as after Back + Start.
+            if let tauri::WindowEvent::Focused(true) = event {
+                if window.label() == "main" && matches!(state::mode(), state::Mode::Hidden | state::Mode::Mouse) {
+                    state::set_mode(state::Mode::Menu);
+                    state::emit_main("shown", serde_json::json!({}));
                 }
             }
         })

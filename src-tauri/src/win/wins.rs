@@ -138,7 +138,8 @@ pub fn hwnd(v: isize) -> HWND {
 
 /// Bring a window to the front. Windows only lets the app that last had input
 /// take focus, so tap Alt first (the usual trick) to be allowed to.
-pub fn focus(h: HWND) {
+/// Bring a window to the front. True once Windows reports it in front.
+pub fn focus(h: HWND) -> bool {
     unsafe {
         let alt = |up: bool| INPUT {
             r#type: INPUT_KEYBOARD,
@@ -150,7 +151,31 @@ pub fn focus(h: HWND) {
         if IsIconic(h).as_bool() {
             let _ = ShowWindow(h, SW_RESTORE);
         }
+        let _ = BringWindowToTop(h);
         let _ = SetForegroundWindow(h);
+        for _ in 0..10 {
+            let fg = GetForegroundWindow();
+            if fg == h || GetAncestor(fg, GA_ROOTOWNER) == h {
+                return true;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(40));
+        }
+        false
+    }
+}
+
+pub fn is_visible(h: HWND) -> bool {
+    unsafe { IsWindowVisible(h).as_bool() }
+}
+
+pub fn is_front(h: HWND) -> bool {
+    unsafe { GetForegroundWindow() == h }
+}
+
+/// Hide a window straight through Win32, for when the normal route didn't.
+pub fn force_hide(h: HWND) {
+    unsafe {
+        let _ = ShowWindow(h, SW_HIDE);
     }
 }
 

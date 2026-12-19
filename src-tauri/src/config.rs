@@ -57,6 +57,8 @@ pub struct Config {
     pub haptics: bool,
     /// Click strength in dB (negative is softer).
     pub haptic_gain: i8,
+    /// A short pop-up naming the control mode each time it changes.
+    pub mode_toasts: bool,
     pub pins: Vec<Pin>,
     pub services: Vec<Service>,
     /// Friendly name of this PC, shown on the Cast card.
@@ -73,6 +75,7 @@ impl Default for Config {
             mouse_speed: 22.0,
             haptics: true,
             haptic_gain: -4,
+            mode_toasts: true,
             pins: vec![
                 Pin { name: "Big Picture".into(), target: "steam://open/bigpicture".into(), icon: "steam".into(), ..Default::default() },
                 Pin { name: "Browser".into(), target: "https://www.google.com".into(), icon: "browser".into(), ..Default::default() },

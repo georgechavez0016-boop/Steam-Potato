@@ -320,12 +320,13 @@ async function refreshVolume() { ui.volume = await invoke("get_volume"); renderV
 async function refreshOutputs() {
   ui.outputs = (await invoke("list_outputs")) || [];
   const cur = ui.outputs.find((o) => o.default);
-  $("#out-label").textContent = cur ? shortName(cur.name) : "Sound output";
+  // Windows' full names: "Speakers (Steam Streaming Speakers)" tells two
+  // "Speakers" apart, so the name is never shortened.
+  $("#out-label").textContent = cur ? cur.name : "Sound output";
   $("#out-list").replaceChildren(...ui.outputs.map((o) =>
     el("button", { class: "menu-item f", "data-act": "set-output", "data-id": o.id },
-      shortName(o.name), o.default ? el("span", { class: "check" }, "Playing now") : null)));
+      o.name, o.default ? el("span", { class: "check" }, "Playing now") : null)));
 }
-function shortName(n) { return (n || "").replace(/\s*\(.*\)\s*$/, "") || n; }
 
 // ---------- Pairing ----------
 let btFound = [];
@@ -546,3 +547,4 @@ document.addEventListener("click", (e) => {
   ensureFocus();
 })();
 listen("note", ({ text }) => note(text));
+listen("services-changed", () => loadServices());

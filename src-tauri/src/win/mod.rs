@@ -6,6 +6,7 @@ pub mod bt;
 pub mod icons;
 pub mod inject;
 pub mod power;
+pub mod siteicon;
 pub mod steam;
 pub mod wake;
 pub mod wins;

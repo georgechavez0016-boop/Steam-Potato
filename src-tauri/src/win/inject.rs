@@ -109,3 +109,20 @@ pub fn mouse_button(left: bool, down: bool) {
     };
     send(&[mouse(f, 0, 0, 0)]);
 }
+
+/// Move the cursor out of the way (bottom-right corner of the main screen),
+/// so it doesn't sit over the menu once the pad goes back to focus navigation.
+pub fn park_cursor() {
+    use windows::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SetCursorPos, SM_CXSCREEN, SM_CYSCREEN};
+    unsafe {
+        let _ = SetCursorPos(GetSystemMetrics(SM_CXSCREEN) - 1, GetSystemMetrics(SM_CYSCREEN) - 1);
+    }
+}
+
+/// Put the cursor in the middle of the main screen.
+pub fn center_cursor() {
+    use windows::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SetCursorPos, SM_CXSCREEN, SM_CYSCREEN};
+    unsafe {
+        let _ = SetCursorPos(GetSystemMetrics(SM_CXSCREEN) / 2, GetSystemMetrics(SM_CYSCREEN) / 2);
+    }
+}

@@ -79,8 +79,46 @@ pub fn mode() -> Mode {
 pub fn set_mode(m: Mode) {
     let old = MODE.swap(m as u8, Ordering::Relaxed);
     if old != m as u8 {
+        // Leaving a cursor mode for focus navigation: park the cursor so it
+        // doesn't hang over the menu (the Discord panel shows it otherwise).
+        let was_pointer = matches!(Mode::from_u8(old), Mode::Pointer | Mode::Mouse);
+        if was_pointer && matches!(m, Mode::Menu | Mode::Hidden | Mode::Media) {
+            crate::win::inject::park_cursor();
+        }
         emit_main("mode", serde_json::json!({ "mode": m }));
+        announce_mode();
     }
+}
+
+static MODE_GEN: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+static LAST_ANNOUNCED: AtomicU8 = AtomicU8::new(u8::MAX);
+
+/// Show a short pop-up naming the new control mode. Waits a moment so a
+/// quick chain of changes (hide, then mouse mode) shows only where it ended.
+fn announce_mode() {
+    if !config().mode_toasts {
+        return;
+    }
+    let gen = MODE_GEN.fetch_add(1, Ordering::Relaxed) + 1;
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(350));
+        if MODE_GEN.load(Ordering::Relaxed) != gen {
+            return;
+        }
+        let m = mode();
+        if LAST_ANNOUNCED.swap(m as u8, Ordering::Relaxed) == m as u8 {
+            return;
+        }
+        let (title, body) = match m {
+            Mode::Menu => ("Menu", "D-pad or stick moves · A select · B back"),
+            Mode::Pointer => ("Pointer", "Stick or trackpad moves · A click · D-pad back to menu"),
+            Mode::Mouse => ("Mouse mode", "Stick moves · A click · B right-click · Y keyboard"),
+            Mode::Keyboard => ("Keyboard", "A type · B backspace · Y close"),
+            Mode::Media => ("Media", "Buttons control the player · Back + Start for the menu"),
+            Mode::Hidden => ("Controller back to your game", "Hold Back + Start for the menu"),
+        };
+        crate::actions::mode_toast(title, body);
+    });
 }
 
 pub fn set_keyboard_return(m: Mode) {

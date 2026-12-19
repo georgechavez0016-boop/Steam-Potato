@@ -84,11 +84,56 @@ pub fn hide_menu(resume: bool) {
     }
 }
 
+fn main_hwnd() -> Option<windows::Win32::Foundation::HWND> {
+    main_window()?.hwnd().ok().map(|h| wins::hwnd(h.0 as isize))
+}
+
+/// Windows tab: hide the menu for real, then bring the picked window to the
+/// front. If it won't come forward, stay in the menu and say so, so the app is
+/// never in hidden mode with the menu still showing.
+pub fn switch_to(target: isize) {
+    hide_menu(false);
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(80));
+        if let Some(h) = main_hwnd() {
+            if wins::is_visible(h) {
+                wins::force_hide(h);
+            }
+        }
+        if !wins::is_alive(target) || !wins::focus(wins::hwnd(target)) {
+            show_menu();
+            state::emit_main("note", serde_json::json!({ "text": "Couldn't switch to that window." }));
+        }
+    });
+}
+
+/// Keep the mode honest: the menu in front means menu mode, and hidden mode
+/// means the menu really is hidden. Called from the watcher loop.
+fn check_mode_matches_window(stale: &mut u8) {
+    let Some(h) = main_hwnd() else { return };
+    let mode = state::mode();
+    if !matches!(mode, Mode::Hidden | Mode::Mouse) || !wins::is_visible(h) {
+        *stale = 0;
+        return;
+    }
+    if wins::is_front(h) {
+        state::set_mode(Mode::Menu);
+        state::emit_main("shown", serde_json::json!({}));
+        *stale = 0;
+    } else {
+        // Seen twice in a row (not just mid-show): hide it.
+        *stale += 1;
+        if *stale >= 2 {
+            wins::force_hide(h);
+            *stale = 0;
+        }
+    }
+}
+
 /// Hide the menu and let the pad drive the Windows mouse.
 pub fn mouse_mode() {
     hide_menu(true);
     state::set_mode(Mode::Mouse);
-    toast("Mouse mode", "Stick moves · A click · B right-click · Y keyboard · Back+Start menu");
 }
 
 // ---------- On-screen keyboard ----------
@@ -219,8 +264,9 @@ pub fn show_discord(x: f64, y: f64, w: f64, h: f64) {
         let url = "https://discord.com/app".parse().unwrap();
         // Discord keeps you signed in through its own cookies in our WebView2 profile.
         let builder = tauri::webview::WebviewBuilder::new(DISCORD_LABEL, WebviewUrl::External(url));
-        if let Err(e) = win.add_child(builder, LogicalPosition::new(x, y), LogicalSize::new(w, h)) {
-            state::emit_main("note", serde_json::json!({ "text": format!("Discord didn't open: {e}") }));
+        match win.add_child(builder, LogicalPosition::new(x, y), LogicalSize::new(w, h)) {
+            Ok(wv) => allow_discord_media(&wv),
+            Err(e) => state::emit_main("note", serde_json::json!({ "text": format!("Discord didn't open: {e}") })),
         }
     });
 }
@@ -261,8 +307,25 @@ pub fn discord_key(what: &str) {
 
 /// A small pop-up in the top-right corner that never takes focus, shown even over games.
 pub fn toast(title: &str, body: &str) {
+    *LAST_TOAST.lock().unwrap() = Some(std::time::Instant::now());
+    show_toast(title, body, 7000, false);
+}
+
+static LAST_TOAST: std::sync::Mutex<Option<std::time::Instant>> = std::sync::Mutex::new(None);
+
+/// A smaller, shorter pop-up naming the control mode. Skipped while a
+/// regular pop-up (low battery, Big Picture) is still on screen.
+pub fn mode_toast(title: &str, body: &str) {
+    if LAST_TOAST.lock().unwrap().is_some_and(|t| t.elapsed() < Duration::from_secs(7)) {
+        return;
+    }
+    show_toast(title, body, 2500, true);
+}
+
+fn show_toast(title: &str, body: &str, ms: u64, small: bool) {
     let Some(app) = state::app().cloned() else { return };
-    let q = format!("toast.html?t={}&b={}", enc(title), enc(body));
+    let q = format!("toast.html?t={}&b={}{}", enc(title), enc(body), if small { "&s=1" } else { "" });
+    let (tw, th) = if small { (460.0, 104.0) } else { (520.0, 132.0) };
     let a = app.clone();
     // Build off the main thread: creating a webview waits on the main thread,
     // so doing it there (or in a sync command) hangs the app.
@@ -280,7 +343,7 @@ pub fn toast(title: &str, body: &str) {
             .resizable(false)
             .transparent(true)
             .shadow(false)
-            .inner_size(520.0, 132.0)
+            .inner_size(tw, th)
             .visible(false)
             .build();
         if let Ok(w) = built {
@@ -288,13 +351,13 @@ pub fn toast(title: &str, body: &str) {
                 let scale = mon.scale_factor();
                 let size = mon.size().to_logical::<f64>(scale);
                 let pos = mon.position().to_logical::<f64>(scale);
-                let _ = w.set_position(LogicalPosition::new(pos.x + size.width - 560.0, pos.y + 40.0));
+                let _ = w.set_position(LogicalPosition::new(pos.x + size.width - tw - 40.0, pos.y + 40.0));
             }
             no_activate(&w);
             let _ = w.show();
             let w2 = w.clone();
             std::thread::spawn(move || {
-                std::thread::sleep(Duration::from_secs(7));
+                std::thread::sleep(Duration::from_millis(ms));
                 let _ = w2.close();
             });
         }
@@ -325,7 +388,9 @@ pub fn watch_big_picture() {
     std::thread::spawn(|| {
         let mut was_front = false;
         let mut was_open = false;
+        let mut stale = 0u8;
         loop {
+            check_mode_matches_window(&mut stale);
             let open = wins::find_title(BIG_PICTURE_TITLE);
             let front = open.map(wins::is_foreground).unwrap_or(false);
             state::set_big_picture(open.is_some());
@@ -348,4 +413,35 @@ pub fn watch_big_picture() {
 pub fn open_big_picture() {
     hide_menu(false);
     crate::win::apps::shell_open("steam://open/bigpicture", "");
+}
+
+/// Let Discord use the microphone and camera without asking every session.
+/// Only pages on discord.com get this; any other site still asks as normal.
+fn allow_discord_media(wv: &tauri::Webview) {
+    use webview2_com::Microsoft::Web::WebView2::Win32::*;
+    use webview2_com::PermissionRequestedEventHandler;
+    let _ = wv.with_webview(|pw| unsafe {
+        let Ok(core) = pw.controller().CoreWebView2() else { return };
+        let handler = PermissionRequestedEventHandler::create(Box::new(|_, args| {
+            let Some(args) = args else { return Ok(()) };
+            let mut uri = windows::core::PWSTR::null();
+            args.Uri(&mut uri)?;
+            let uri = webview2_com::take_pwstr(uri);
+            let mut kind = COREWEBVIEW2_PERMISSION_KIND::default();
+            args.PermissionKind(&mut kind)?;
+            let media = kind == COREWEBVIEW2_PERMISSION_KIND_MICROPHONE || kind == COREWEBVIEW2_PERMISSION_KIND_CAMERA;
+            if media && is_discord(&uri) {
+                args.SetState(COREWEBVIEW2_PERMISSION_STATE_ALLOW)?;
+            }
+            Ok(())
+        }));
+        let mut token = 0i64;
+        let _ = core.add_PermissionRequested(&handler, &mut token);
+    });
+}
+
+fn is_discord(uri: &str) -> bool {
+    let Some(rest) = uri.strip_prefix("https://") else { return false };
+    let host = rest.split(['/', ':', '?', '#']).next().unwrap_or("");
+    host == "discord.com" || host.ends_with(".discord.com")
 }
