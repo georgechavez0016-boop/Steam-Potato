@@ -4,6 +4,7 @@
 mod actions;
 mod config;
 mod input;
+mod memory;
 mod state;
 mod win;
 
@@ -330,6 +331,9 @@ fn main() {
             // The menu came back by Alt+Tab, the taskbar or a click: the
             // controller should drive it, same as after Back + Start.
             if let tauri::WindowEvent::Focused(true) = event {
+                if window.label() == "main" {
+                    memory::menu_asleep(false);
+                }
                 if window.label() == "main" && matches!(state::mode(), state::Mode::Hidden | state::Mode::Mouse) {
                     state::set_mode(state::Mode::Menu);
                     state::emit_main("shown", serde_json::json!({}));

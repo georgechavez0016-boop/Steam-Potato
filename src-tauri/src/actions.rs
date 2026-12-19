@@ -52,6 +52,7 @@ pub fn show_menu() {
     let _ = win.clone().run_on_main_thread(move || {
         let _ = win.show();
         let _ = win.set_fullscreen(true);
+        crate::memory::menu_asleep(false);
         let _ = win.set_focus();
         if let Ok(h) = win.hwnd() {
             wins::focus(wins::hwnd(h.0 as isize));
@@ -69,6 +70,7 @@ pub fn hide_menu(resume: bool) {
         let w = win.clone();
         let _ = win.run_on_main_thread(move || {
             let _ = w.hide();
+            crate::memory::menu_asleep(true);
         });
     }
     state::set_mode(Mode::Hidden);
@@ -129,6 +131,7 @@ fn check_mode_matches_window(stale: &mut u8) {
         return;
     }
     if wins::is_front(h) {
+        crate::memory::menu_asleep(false);
         state::set_mode(Mode::Menu);
         state::emit_main("shown", serde_json::json!({}));
         *stale = 0;
@@ -265,6 +268,7 @@ pub fn show_discord(x: f64, y: f64, w: f64, h: f64) {
     // Build off the main thread: creating a webview waits on the main thread,
     // so doing it there (or in a sync command) hangs the app.
     drop(app);
+    crate::memory::discord_hidden(false);
     std::thread::spawn(move || {
         if let Some(wv) = a.get_webview(DISCORD_LABEL) {
             let _ = wv.set_position(LogicalPosition::new(x, y));
@@ -286,6 +290,9 @@ pub fn show_discord(x: f64, y: f64, w: f64, h: f64) {
 /// Hide Discord but keep it running, so voice chat carries on.
 pub fn hide_discord() {
     let Some(app) = state::app().cloned() else { return };
+    if app.get_webview(DISCORD_LABEL).is_some() {
+        crate::memory::discord_hidden(true);
+    }
     let a = app.clone();
     let _ = app.run_on_main_thread(move || {
         if let Some(wv) = a.get_webview(DISCORD_LABEL) {
@@ -403,6 +410,7 @@ pub fn watch_big_picture() {
         let mut stale = 0u8;
         loop {
             check_mode_matches_window(&mut stale);
+            crate::memory::check_discord();
             let open = wins::find_title(BIG_PICTURE_TITLE);
             let front = open.map(wins::is_foreground).unwrap_or(false);
             state::set_big_picture(open.is_some());
