@@ -41,7 +41,7 @@ img { display: block; }
 /* ---------- Header: brand, places, status ---------- */
 header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
 .brand { display: flex; align-items: center; gap: 12px; font-family: var(--display); font-weight: 700; font-size: 26px; }
-.brand-mark { width: 30px; height: 30px; border-radius: 9px; background: var(--focus); }
+.brand-mark { width: 44px; height: 44px; display: block; }
 nav.places { display: flex; align-items: center; gap: 8px; }
 .kbd { font-size: 20px; font-weight: 600; color: var(--text-3); border: 2px solid var(--border); border-radius: 10px; padding: 3px 10px; }
 .place { color: var(--text-3); font-size: 28px; font-weight: 500; padding: 10px 22px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
