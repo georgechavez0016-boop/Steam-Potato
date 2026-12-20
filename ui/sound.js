@@ -14,12 +14,16 @@ function renderVolume() {
   if (vi) vi.replaceChildren(icon(v.muted ? "muted" : "volume"));
 }
 async function refreshVolume() { ui.volume = await invoke("get_volume"); renderVolume(); }
+function shortOutput(name) {
+  const m = name.match(/\(([^()]+)\)\s*$/);
+  return m ? m[1].replace(/^\d+-\s*/, "").trim() : name;
+}
 async function refreshOutputs() {
   ui.outputs = (await invoke("list_outputs")) || [];
   const cur = ui.outputs.find((o) => o.default);
-  // Windows' full names: "Speakers (Steam Streaming Speakers)" tells two
-  // "Speakers" apart, so the name is never shortened.
-  $("#out-label").textContent = cur ? cur.name : "Sound output";
+  // The dock shows only the device part of Windows' name (George's pick, 20 Dec):
+  // "SPDIF Interface (2- FiiO USB DAC-E10)" -> "FiiO USB DAC-E10". The list keeps full names.
+  $("#out-label").textContent = cur ? shortOutput(cur.name) : "Sound output";
   $("#out-list").replaceChildren(...ui.outputs.map((o) =>
     el("button", { class: "menu-item f", "data-act": "set-output", "data-id": o.id },
       o.name, o.default ? el("span", { class: "check" }, "Playing now") : null)));

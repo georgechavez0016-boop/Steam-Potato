@@ -110,6 +110,10 @@ footer.dock-row { display: grid; grid-template-columns: 1fr auto 1fr; align-item
 /* Button hints: one line in their own strip under the dock (George's pick, 20 Dec). */
 #stage { padding-bottom: 62px; }
 footer.dock-row { position: relative; }
+/* A thin line sets the dock apart from the tiles (George's pick, 20 Dec). */
+.live-row { margin-top: -8px; }
+#pins { margin-top: -36px; }
+footer.dock-row { border-top: 2px solid #2A3240; padding-top: 20px; }
 .legend { display: flex; justify-content: flex-end; gap: 28px; font-size: 22px; color: var(--text-2); padding-bottom: 34px; }
 .legend b { color: var(--text); }
 b svg.shape, .kbd svg.shape { width: 0.9em; height: 0.9em; vertical-align: -0.1em; }
