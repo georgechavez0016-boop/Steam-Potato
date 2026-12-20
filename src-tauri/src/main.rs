@@ -27,7 +27,7 @@ async fn get_state() -> Value {
     let cfg = state::config();
     json!({
         "controllers": state::controllers(),
-        "nowPlaying": state::now_playing(),
+        "nowPlaying": state::now_playing().filter(|np| wins::is_alive(np.hwnd)),
         "mode": state::mode(),
         "bigPicture": state::big_picture(),
         "ambientMinutes": cfg.ambient_minutes,
@@ -130,12 +130,30 @@ async fn now_playing_close(force: bool) -> bool {
         wins::kill_checked(np.pid, np.hwnd, &np.exe)
     } else {
         wins::close(wins::hwnd(np.hwnd));
+        clear_now_playing_when_gone(np.hwnd);
         true
     };
     if force {
         state::set_now_playing(None);
     }
     ok
+}
+
+/// A polite close may take a moment, or wait on a "save changes?" prompt, so
+/// watch the window for up to a minute and clear the card as soon as it's gone.
+fn clear_now_playing_when_gone(h: isize) {
+    std::thread::spawn(move || {
+        for _ in 0..240 {
+            std::thread::sleep(std::time::Duration::from_millis(250));
+            if state::now_playing().map_or(true, |np| np.hwnd != h) {
+                return;
+            }
+            if !wins::is_alive(h) {
+                state::set_now_playing(None);
+                return;
+            }
+        }
+    });
 }
 
 // ---------- Windows tab ----------
@@ -178,6 +196,7 @@ async fn set_hdr(id: String, on: bool) -> bool {
 #[tauri::command]
 async fn close_window(hwnd: isize) {
     wins::close(wins::hwnd(hwnd));
+    clear_now_playing_when_gone(hwnd);
 }
 
 #[tauri::command]
