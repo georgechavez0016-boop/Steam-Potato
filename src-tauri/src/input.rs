@@ -151,6 +151,8 @@ struct Ctl {
     last_hold_emit: Instant,
     scroll_acc: f32,
     move_acc: (f32, f32),
+    /// Kind of the pad that last pressed a button, for the on-screen glyphs.
+    last_kind: String,
 }
 
 /// What one pass of the loop works with: the mode, the settings and the combo buttons.
@@ -177,6 +179,7 @@ unsafe fn run() {
         last_hold_emit: Instant::now(),
         scroll_acc: 0.0,
         move_acc: (0.0, 0.0),
+        last_kind: String::new(),
     };
     loop {
         let cfg = state::config();
@@ -282,6 +285,10 @@ impl Ctl {
         let Some(p) = self.pads.get_mut(&which) else { return };
         if b >= 32 {
             return;
+        }
+        if down && p.info.kind != self.last_kind {
+            self.last_kind = p.info.kind.clone();
+            state::emit_main("pad-kind", serde_json::json!({ "kind": self.last_kind }));
         }
         let held_ms = p.down_at[b].map(|t| t.elapsed().as_millis() as u64).unwrap_or(0);
         p.down[b] = down;

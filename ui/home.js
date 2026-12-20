@@ -59,7 +59,7 @@ function renderLive() {
   box.className = "live";
   const art = el("div", { class: "live-art", style: `background:${np.tint || "#263042"}` });
   if (np.icon) art.append(el("img", { src: np.icon, alt: "" }));
-  const force = el("button", { class: "pill danger f", "data-act": "np-force", "data-hold-y": "2000" }, holdRing(), "Hold Y: force close");
+  const force = el("button", { class: "pill danger f", "data-act": "np-force", "data-hold-y": "2000" }, holdRing(), el("span", {}, "Hold ", el("b", { "data-btn": "y" }, "Y"), ": force close"));
   box.replaceChildren(art, el("div", { class: "live-body" },
     el("span", { class: "live-tag" }, "Now playing"),
     el("span", { class: "live-title" }, np.title),
@@ -68,6 +68,7 @@ function renderLive() {
       el("button", { class: "pill primary f", "data-act": "np-resume" }, "Resume"),
       el("button", { class: "pill f", "data-act": "np-close" }, "Close"),
       force)));
+  applyGlyphs(box);
   ui.focus = null;
   ensureFocus();
 }

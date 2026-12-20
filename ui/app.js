@@ -11,7 +11,7 @@ const ACTIONS = {
   "service": (n, i) => invoke("open_service", { index: i }),
   "np-resume": () => invoke("hide_menu", { resume: true }),
   "np-close": async () => { await invoke("now_playing_close", { force: false }); note("Asked it to close"); },
-  "np-force": () => note("Hold Y to force close"),
+  "np-force": () => note(`Hold ${btnName("y")} to force close`),
   "win": (n) => invoke("focus_window", { hwnd: Number(n.dataset.hwnd) }),
   "mouse": () => invoke("mouse_mode"),
   "keyboard": () => invoke("open_keyboard"),
@@ -40,7 +40,7 @@ const ACTIONS = {
 
 async function activate(n) {
   if (!n) return;
-  if (n.dataset.holdA) { note("Hold A to confirm"); return; }
+  if (n.dataset.holdA) { note(`Hold ${btnName("a")} to confirm`); return; }
   const run = ACTIONS[n.dataset.act];
   if (run) await run(n, Number(n.dataset.index));
   if (n.dataset.cast) invoke("open_cast", { kind: n.dataset.cast });
@@ -143,6 +143,7 @@ const PAD = {
 
 // ---------- Events from Rust ----------
 listen("pad", onPad);
+listen("pad-kind", ({ kind }) => setPadKind(kind));
 listen("pad-hold", onHold);
 listen("pad-up", onPadUp);
 listen("controllers", (list) => { ui.controllers = list || []; renderControllers(); });
@@ -180,6 +181,8 @@ document.addEventListener("click", (e) => {
   fit();
   const s = (await invoke("get_state")) || {};
   ui.controllers = s.controllers || [];
+  if (ui.controllers[0]) padKind = ui.controllers[0].kind; // until a button is pressed
+  applyGlyphs();
   ui.nowPlaying = s.nowPlaying || null;
   ui.ambientMinutes = s.ambientMinutes ?? 10;
   $("#cast-title").textContent = `Cast to ${s.pcName || "this PC"}`;

@@ -109,7 +109,9 @@ footer.dock-row { display: grid; grid-template-columns: 1fr auto 1fr; align-item
 footer.dock-row { position: relative; }
 .legend { position: absolute; left: 0; right: 0; bottom: -52px; display: flex; justify-content: center; gap: 40px; font-size: 22px; color: var(--text-2); }
 .legend span { white-space: nowrap; display: inline-flex; align-items: center; }
-.legend b { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 34px; padding: 0 8px; box-sizing: border-box; border: 2px solid var(--border); border-radius: 999px; font-size: 18px; color: var(--text); margin-right: 10px; }
+.legend b svg.shape, b svg.shape, .kbd svg.shape { width: 0.9em; height: 0.9em; vertical-align: -0.1em; }
+body[data-pad="steam"] .legend b { background: transparent; }
+.legend b { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 34px; padding: 0 8px; box-sizing: border-box; border: 2px solid var(--border); border-radius: 999px; font-size: 18px; color: var(--text); margin-right: 10px; background: var(--raised); }
 
 /* ---------- Popovers rise out of their dock circle ---------- */
 .popover { position: absolute; bottom: 190px; background: var(--panel-2); border: 2px solid var(--border); border-radius: 28px; padding: 18px; display: none; flex-direction: column; gap: 6px; min-width: 460px; box-shadow: 0 24px 60px rgba(0,0,0,.5); z-index: 20; }
