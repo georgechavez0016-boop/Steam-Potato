@@ -1,25 +1,34 @@
 // Home tab: controller capsules, Now Playing, pinned tiles, the Couch hills backdrop and ambient mode.
 "use strict";
 
-// ---------- Status capsules: one per controller, battery as a ring ----------
-function batteryRing(p) {
-  const C = 125.7;
-  const low = p.battery >= 0 && p.battery < 20 && !p.charging;
-  const pct = Math.max(0, p.battery);
-  const color = low ? "#F2B544" : "#6FD08C";
-  const show = !p.wired && p.battery >= 0;
-  const svg = `<svg width="48" height="48" viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" fill="none" stroke="#2A3240" stroke-width="4"/>` +
-    (show ? `<circle cx="24" cy="24" r="20" fill="none" stroke="${color}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(C * pct / 100).toFixed(1)} ${C}" transform="rotate(-90 24 24)"/>` : "") +
-    `<text x="24" y="30" text-anchor="middle" font-size="17" font-weight="700" fill="#E9EDF2" font-family="Inter">${Number(p.player) | 0}</text></svg>`;
-  const s = el("span"); s.innerHTML = svg; return s.firstElementChild;
+// ---------- Status capsules: one per controller, its type as an outline ----------
+// Our own generic outlines (static strings, no company logos), viewBox 0 0 64 44.
+// num = where the player number sits inside.
+const PAD_SHAPES = {
+  xbox: { body: "M15 6C21 4 26 7 32 7S43 4 49 6C55 8 59 17 61.5 29C63 37 59 42 53.5 40C49.5 38.5 46 33 42.5 31H21.5C18 33 14.5 38.5 10.5 40C5 42 1 37 2.5 29C5 17 9 8 15 6Z", extra: "", num: [32, 27.5] },
+  playstation: { body: "M11 7H53C57.5 7 59.5 10 60.5 16L63 34C63.8 40 59.5 43 55.5 41C52 39.2 49.5 34 46.5 31H17.5C14.5 34 12 39.2 8.5 41C4.5 43 .2 40 1 34L3.5 16C4.5 10 6.5 7 11 7Z", extra: '<rect x="25" y="7" width="14" height="4" rx="1"/>', num: [32, 29.5] },
+  switch: { body: "M20 5H11A9 9 0 0 0 2 14V30A9 9 0 0 0 11 39H20ZM44 5H53A9 9 0 0 1 62 14V30A9 9 0 0 1 53 39H44Z", extra: '<rect x="22.5" y="5" width="19" height="34" rx="2"/>', num: [32, 28] },
+  steam: { body: "M12 5H52C57 5 60 9 61.5 17L63 33C63.6 39.5 59 43 54.5 40.5C51.5 38.8 49 35 47 33H17C15 35 12.5 38.8 9.5 40.5C5 43 .4 39.5 1 33L2.5 17C4 9 7 5 12 5Z", extra: '<circle cx="13" cy="12.5" r="3.5"/><circle cx="51" cy="12.5" r="3.5"/><rect x="7" y="19" width="12" height="11" rx="3"/><rect x="45" y="19" width="12" height="11" rx="3"/>', num: [32, 28] },
+  generic: { body: "M18 8H46A16 16 0 0 1 46 40H18A16 16 0 0 1 18 8Z", extra: "", num: [32, 30.5] },
+};
+// The outline takes the battery colour: green, amber when low, grey when wired.
+function padOutline(p) {
+  const s = PAD_SHAPES[p.kind] || PAD_SHAPES.generic;
+  const known = !p.wired && p.battery >= 0;
+  const colour = !known ? "#B8C1CC" : p.battery < 20 && !p.charging ? "#F2B544" : "#6FD08C";
+  const svg = `<svg class="pad-outline" width="80" height="55" viewBox="0 0 64 44" style="overflow:visible">` +
+    `<g fill="none" stroke="${colour}" stroke-width="2.6" stroke-linejoin="round"><path d="${s.body}"/>${s.extra}</g>` +
+    `<text x="${s.num[0]}" y="${s.num[1]}" text-anchor="middle" font-size="18" font-weight="700" fill="#E9EDF2" font-family="Inter">${Number(p.player) | 0}</text></svg>`;
+  const w = el("span"); w.innerHTML = svg; return w.firstElementChild;
 }
+const KIND_NAMES = { xbox: "Xbox-style controller", playstation: "PlayStation controller", switch: "Switch controller", steam: "Steam Controller", generic: "controller" };
 function capsule(p) {
   const low = p.battery >= 0 && p.battery < 20 && !p.charging && !p.wired;
   const pct = el("span", { class: "pct" });
   if (p.wired || p.battery < 0) pct.append(icon("plug"), "Wired");
   else { if (p.charging) pct.append(icon("bolt")); pct.append(`${p.battery}%`); }
-  const c = el("span", { class: "capsule" + (low ? " low" : "") }, batteryRing(p), pct);
-  c.setAttribute("aria-label", `${p.name}, player ${p.player}, ${p.wired ? "wired" : p.battery + " percent"}`);
+  const c = el("span", { class: "capsule" + (low ? " low" : "") }, padOutline(p), pct);
+  c.setAttribute("aria-label", `${KIND_NAMES[p.kind] || "controller"}, player ${p.player}, ${p.wired ? "wired" : p.battery + " percent"}`);
   return c;
 }
 function renderControllers() {
