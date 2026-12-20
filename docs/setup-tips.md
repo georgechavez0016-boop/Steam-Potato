@@ -31,3 +31,13 @@ If joining a voice channel in the Discord tab hangs at **DTLS Connecting**
 not Steam Potato. On George's PC, **flushing the DNS cache** fixed it: open
 Command Prompt and run `ipconfig /flushdns`, then rejoin the call. If that
 doesn't help, try with any VPN turned off.
+
+## "Action Set Activated: Gamepad" pop-ups from Steam
+
+With Steam running, Steam Input applies its own layout to a Steam Controller
+and switches it as the window in front changes. After you leave Big Picture,
+moving between the desktop and Steam Potato can make Steam show an **Action
+Set Activated** pop-up at each switch. It's harmless: Steam Potato still reads
+the controller normally. It isn't caused by Back + Start (Steam's own
+shortcuts all use the Steam button). We're still looking for the Steam setting
+that silences it; until then it can be ignored.
