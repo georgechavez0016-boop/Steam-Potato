@@ -164,6 +164,38 @@ pub fn focus(h: HWND) -> bool {
     }
 }
 
+/// Stronger than `focus`, for when a full-screen game won't let go: borrow
+/// the foreground thread's input state, raise the window topmost for a moment,
+/// and take focus. True once the window is in front.
+pub fn force_focus(h: HWND) -> bool {
+    if focus(h) {
+        return true;
+    }
+    unsafe {
+        let fg = GetForegroundWindow();
+        let fg_thread = GetWindowThreadProcessId(fg, None);
+        let me = GetCurrentThreadId();
+        let attached = fg_thread != 0 && fg_thread != me && AttachThreadInput(me, fg_thread, true).as_bool();
+        let flags = SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW;
+        let _ = SetWindowPos(h, Some(HWND_TOPMOST), 0, 0, 0, 0, flags);
+        let _ = SetWindowPos(h, Some(HWND_NOTOPMOST), 0, 0, 0, 0, flags);
+        let _ = BringWindowToTop(h);
+        let _ = SetForegroundWindow(h);
+        let _ = SetActiveWindow(h);
+        let _ = windows::Win32::UI::Input::KeyboardAndMouse::SetFocus(Some(h));
+        if attached {
+            let _ = AttachThreadInput(me, fg_thread, false);
+        }
+        for _ in 0..10 {
+            if GetForegroundWindow() == h {
+                return true;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(40));
+        }
+        false
+    }
+}
+
 pub fn is_visible(h: HWND) -> bool {
     unsafe { IsWindowVisible(h).as_bool() }
 }

@@ -54,10 +54,17 @@ pub fn show_menu() {
         let _ = win.set_fullscreen(true);
         crate::memory::menu_asleep(false);
         let _ = win.set_focus();
-        if let Ok(h) = win.hwnd() {
-            wins::focus(wins::hwnd(h.0 as isize));
-        }
         drop(app);
+    });
+    // Take the foreground off the main thread (it waits and retries), with
+    // the stronger route if a full-screen game holds on to it (#47).
+    std::thread::spawn(|| {
+        std::thread::sleep(Duration::from_millis(50));
+        if let Some(h) = main_hwnd() {
+            if !wins::force_focus(h) {
+                toast("Menu is behind your game", "Press Alt+Tab, or switch the game to borderless window");
+            }
+        }
     });
     state::set_mode(Mode::Menu);
     state::emit_main("shown", serde_json::json!({}));
