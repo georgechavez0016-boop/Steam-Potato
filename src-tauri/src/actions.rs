@@ -37,7 +37,7 @@ pub fn show_menu() {
     crate::log::line("show_menu: start");
     // Remember what was in front, for the Now Playing card.
     if let Some(w) = wins::foreground() {
-        if !w.title.contains(BIG_PICTURE_TITLE) {
+        if !w.title.contains(BIG_PICTURE_TITLE) && !wins::is_shell(&w.exe) && !w.title.trim().is_empty() {
             let since = wins::started_secs_ago(w.pid);
             state::set_now_playing(Some(NowPlaying {
                 hwnd: w.hwnd,
@@ -677,6 +677,8 @@ pub fn watch_big_picture() {
     std::thread::spawn(|| {
         let mut was_front = false;
         let mut was_open = false;
+        // Was Big Picture in front at the last look before it closed?
+        let mut was_in_use = false;
         let mut stale = 0u8;
         loop {
             check_mode_matches_window(&mut stale);
@@ -688,9 +690,17 @@ pub fn watch_big_picture() {
                 hide_menu(false);
                 toast("Steam Potato stepped aside", "Big Picture is in charge. Hold Back + Start for the menu.");
             }
-            // Big Picture closed: come back, as a console would.
+            // Big Picture closed while you were in it: come back, as a console would.
+            // If you had moved on to another app, stay out of its way.
             if was_open && open.is_none() && state::mode() == Mode::Hidden {
-                show_menu();
+                if was_in_use {
+                    show_menu();
+                } else {
+                    crate::log::line("big picture closed while another app was in front: menu stays hidden");
+                }
+            }
+            if open.is_some() {
+                was_in_use = front;
             }
             was_open = open.is_some();
             was_front = front;

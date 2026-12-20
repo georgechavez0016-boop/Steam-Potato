@@ -308,6 +308,17 @@ pub fn started_secs_ago(pid: u32) -> u64 {
     }
 }
 
+/// Windows' own shell pieces (Start, Search, notification and input panels),
+/// which are never the app you were using. File Explorer windows still count.
+pub fn is_shell(exe: &str) -> bool {
+    const SHELL: [&str; 7] = [
+        "searchhost.exe", "searchapp.exe", "startmenuexperiencehost.exe", "shellexperiencehost.exe",
+        "textinputhost.exe", "lockapp.exe", "shellhost.exe",
+    ];
+    let name = exe.rsplit(['\\', '/']).next().unwrap_or(exe).to_ascii_lowercase();
+    SHELL.contains(&name.as_str())
+}
+
 pub fn is_alive(h: isize) -> bool {
     unsafe { IsWindow(Some(hwnd(h))).as_bool() }
 }
