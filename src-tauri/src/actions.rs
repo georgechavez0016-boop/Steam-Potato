@@ -380,7 +380,7 @@ pub fn osk_type(text: &str) {
 
 /// Run an editing command in Discord's message box (insertText, delete).
 /// What the on-screen keyboard does in Discord's message box.
-enum DiscordEdit { Text(String), Key(&'static str) }
+enum DiscordEdit { Text(String), Key(&'static str), ShiftKey(&'static str) }
 
 /// Focuses Discord's message box, then types or presses a key there as real
 /// (trusted) input through WebView2's DevTools protocol (#56).
@@ -399,8 +399,9 @@ fn discord_edit(edit: DiscordEdit) {
             DiscordEdit::Text(t) => crate::win::cdp::insert_text(&wv, &t),
             DiscordEdit::Key(k) => {
                 crate::log::line(&format!("discord: {k} via devtools"));
-                crate::win::cdp::press(&wv, k);
+                crate::win::cdp::press(&wv, k, false);
             }
+            DiscordEdit::ShiftKey(k) => crate::win::cdp::press(&wv, k, true),
         }
     });
 }
@@ -411,12 +412,15 @@ pub fn osk_key(name: &str) {
             "backspace" => return discord_edit(DiscordEdit::Key("Backspace")),
             "space" => return discord_edit(DiscordEdit::Text(" ".into())),
             "enter" => return discord_edit(DiscordEdit::Key("Enter")),
+            "newline" => return discord_edit(DiscordEdit::ShiftKey("Enter")),
             _ => {}
         }
     }
     match name {
         "backspace" => inject::key(inject::VK_BACK),
         "enter" => inject::key(inject::VK_RETURN),
+        // Shift+Enter: a new line in chat boxes that send on Enter.
+        "newline" => inject::chord(&[inject::VK_SHIFT], inject::VK_RETURN),
         "tab" => inject::key(inject::VK_TAB),
         "left" => inject::key(inject::VK_LEFT),
         "right" => inject::key(inject::VK_RIGHT),

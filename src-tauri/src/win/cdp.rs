@@ -14,14 +14,16 @@ pub fn insert_text(wv: &tauri::Webview, text: &str) {
     call(wv, "Input.insertText", vec![params], "text");
 }
 
-/// Presses and releases a key in the page's focused element: "Enter" or "Backspace".
+/// Presses and releases a key in the page's focused element: "Enter" or "Backspace",
+/// optionally with Shift held (Shift+Enter is a new line in chat boxes).
 /// Call on the main thread.
-pub fn press(wv: &tauri::Webview, key: &'static str) {
+pub fn press(wv: &tauri::Webview, key: &'static str, shift: bool) {
     let vk = if key == "Enter" { 13 } else { 8 };
+    let mods = if shift { 8 } else { 0 };
     let mut down = serde_json::json!({ "type": "rawKeyDown", "key": key, "code": key,
-        "windowsVirtualKeyCode": vk, "nativeVirtualKeyCode": vk });
+        "windowsVirtualKeyCode": vk, "nativeVirtualKeyCode": vk, "modifiers": mods });
     let up = serde_json::json!({ "type": "keyUp", "key": key, "code": key,
-        "windowsVirtualKeyCode": vk, "nativeVirtualKeyCode": vk });
+        "windowsVirtualKeyCode": vk, "nativeVirtualKeyCode": vk, "modifiers": mods });
     let mut steps = vec![down.to_string()];
     if key == "Enter" {
         // Enter also types a character; Chrome's own Enter is rawKeyDown + char.

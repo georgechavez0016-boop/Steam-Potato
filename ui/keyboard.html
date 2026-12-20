@@ -30,7 +30,7 @@
 <div id="kb">
   <div class="preview"><span class="text empty" id="preview">Typing into the app in front</span><span class="mode" id="mode-name">abc</span></div>
   <div class="rows" id="rows"></div>
-  <div class="legend"><span><b>A</b> Type</span><span><b>B</b> Backspace (closes when empty)</span><span><b>X</b> Space</span><span><b>LT</b> Shift</span><span><b>RT</b> Symbols</span><span><b>Start</b> Enter</span><span><b>Y</b> Close</span></div>
+  <div class="legend"><span><b>A</b> Type</span><span><b>B</b> Backspace (closes when empty)</span><span><b>X</b> Space</span><span><b>LT</b> Shift</span><span><b>RT</b> Symbols</span><span><b>Start</b> Enter</span><span><b>RB</b> New line</span><span><b>Y</b> Close</span></div>
 </div>
 <script>
 "use strict";
@@ -44,7 +44,7 @@ const LAYOUTS = {
   abc: ["1234567890", "qwertyuiop", "asdfghjkl'", "zxcvbnm,.?"],
   sym: ["1234567890", "@#$%&*-+=/", "()[]{}<>:;", "!\"_~|\\^`.,"],
 };
-const SPECIAL = [["⇧", "shift", "wide"], ["123", "sym", "wide"], ["space", "space", "space"], ["⌫", "backspace", "wide"], [".com", ".com", "wide"], ["Enter", "enter", "wide"]];
+const SPECIAL = [["⇧", "shift", "wide"], ["123", "sym", "wide"], ["space", "space", "space"], ["⌫", "backspace", "wide"], [".com", ".com", "wide"], ["New line", "newline", "wide"], ["Enter", "enter", "wide"]];
 let layout = "abc", shift = false, fx = 0, fy = 0;
 // What's been typed since the keyboard opened (or since the last Enter);
 // B with nothing typed closes it.
@@ -88,6 +88,7 @@ function press(kind, label) {
   else if (kind === ".com") { send("osk_type", { text: ".com" }); add(".com"); }
   else if (kind === "space") { send("osk_key", { name: kind }); add(" "); }
   else if (kind === "enter") enter();
+  else if (kind === "newline") { send("osk_key", { name: "newline" }); add(" ⏎ "); }
   else if (kind === "backspace") backspace();
   else send("osk_key", { name: kind });
 }
@@ -118,14 +119,25 @@ ME.listen("pad", ({ payload: { b } }) => {
     case "down": moveFocus(0, 1); break;
     case "left": moveFocus(-1, 0); break;
     case "right": moveFocus(1, 0); break;
-    case "a": { const [label, kind] = window.KEYS[fy][fx]; press(kind, label); break; }
+    case "a": case "padclick": case "misc2": { const [label, kind] = window.KEYS[fy][fx]; press(kind, label); break; }
     case "b": backspace(); break;
     case "x": send("osk_key", { name: "space" }); add(" "); break;
     case "y": close(); break;
     case "start": enter(); break;
     case "lt": shift = !shift; render(); break;
+    case "rb": press("newline", ""); break;
     case "rt": layout = layout === "sym" ? "abc" : "sym"; render(); break;
   }
+});
+// The right trackpad points at keys: its position maps onto the key grid.
+ME.listen("point", ({ payload: { x, y } }) => {
+  const box = document.getElementById("rows").getBoundingClientRect();
+  const hit = document.elementFromPoint(box.left + x * box.width, box.top + y * box.height);
+  const key = hit && hit.closest(".k");
+  if (!key) return;
+  const row = key.parentElement;
+  const ny = [...row.parentElement.children].indexOf(row), nx = [...row.children].indexOf(key);
+  if (nx !== fx || ny !== fy) { fx = nx; fy = ny; render(); }
 });
 ME.listen("opened", () => { shift = false; layout = "abc"; typed = 0; text = ""; showText(); render(); });
 render();

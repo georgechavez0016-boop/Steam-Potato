@@ -324,6 +324,11 @@ impl Ctl {
         // PlayStation pads have one touchpad: treat it as the "right" (pointer) pad.
         let idx = if t.touchpad == 1 || p.info.kind == "playstation" { 1 } else { 0 };
         let (was, px, py) = p.touch[idx];
+        // In the on-screen keyboard the right pad points at keys: where the thumb is
+        // on the pad is where the focus goes on the key grid.
+        if now && idx == 1 && mode == Mode::Keyboard {
+            state::emit_to("osk", "point", serde_json::json!({ "x": t.x, "y": t.y }));
+        }
         if was && now && mode.uses_pointer() {
             let (dx, dy) = (t.x - px, t.y - py);
             if idx == 1 {
