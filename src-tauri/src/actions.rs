@@ -107,12 +107,7 @@ pub fn hide_menu(resume: bool) {
             if !matches!(state::mode(), Mode::Hidden | Mode::Mouse) {
                 return;
             }
-            if let Some(h) = main_hwnd() {
-                if wins::is_visible(h) {
-                    crate::log::line(&format!("hide_menu: still visible after {wait} ms, forcing"));
-                    wins::force_hide(h);
-                }
-            }
+            sweep_hidden(&format!("hide_menu +{wait} ms"));
         }
     });
     if resume {
@@ -161,6 +156,29 @@ pub fn switch_to(target: isize) {
     });
 }
 
+/// While hidden, nothing of ours but the keyboard and pop-ups may stay on
+/// screen. Hides the menu window, or any other leftover window of ours (after
+/// leaving the Discord tab something stayed up once), and logs what it was.
+fn sweep_hidden(when: &str) {
+    let Some(app) = state::app() else { return };
+    // The keyboard, pop-ups (labels toast-N) and the YouTube player may stay.
+    let keep: Vec<_> = app
+        .webview_windows()
+        .into_iter()
+        .filter(|(label, _)| label == "osk" || label == "media" || label.starts_with("toast"))
+        .filter_map(|(_, w)| w.hwnd().ok())
+        .map(|h| h.0 as isize)
+        .collect();
+    for (h, title, class) in wins::own_visible() {
+        // Message boxes (class #32770, e.g. the broken-config warning) stay.
+        if keep.contains(&(h.0 as isize)) || class == "#32770" {
+            continue;
+        }
+        crate::log::line(&format!("{when}: still on screen while hidden: '{title}' ({class}), hiding"));
+        wins::force_hide(h);
+    }
+}
+
 /// Keep the mode honest: the menu in front means menu mode, and hidden mode
 /// means the menu really is hidden. Called from the watcher loop.
 fn check_mode_matches_window(stale: &mut u8) {
@@ -170,7 +188,15 @@ fn check_mode_matches_window(stale: &mut u8) {
         return;
     }
     let mode = state::mode();
-    if !matches!(mode, Mode::Hidden | Mode::Mouse) || !wins::is_visible(h) {
+    if !matches!(mode, Mode::Hidden | Mode::Mouse) {
+        *stale = 0;
+        return;
+    }
+    if !wins::is_visible(h) {
+        // The menu is hidden, but make sure nothing else of ours lingers.
+        if !just_hidden() {
+            sweep_hidden("watchdog");
+        }
         *stale = 0;
         return;
     }

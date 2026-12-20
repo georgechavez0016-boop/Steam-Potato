@@ -295,3 +295,28 @@ pub fn started_secs_ago(pid: u32) -> u64 {
 pub fn is_alive(h: isize) -> bool {
     unsafe { IsWindow(Some(hwnd(h))).as_bool() }
 }
+
+/// Our own visible top-level windows, with their title and class, for
+/// finding whatever is left on screen when the menu should be hidden.
+pub fn own_visible() -> Vec<(HWND, String, String)> {
+    unsafe extern "system" fn cb(h: HWND, l: LPARAM) -> BOOL {
+        let v = &mut *(l.0 as *mut Vec<HWND>);
+        let mut pid = 0u32;
+        GetWindowThreadProcessId(h, Some(&mut pid));
+        if pid == our_pid() && IsWindowVisible(h).as_bool() {
+            v.push(h);
+        }
+        TRUE
+    }
+    let mut hs: Vec<HWND> = Vec::new();
+    unsafe {
+        let _ = EnumWindows(Some(cb), LPARAM(&mut hs as *mut _ as isize));
+        hs.into_iter()
+            .map(|h| {
+                let mut class = [0u16; 128];
+                let n = GetClassNameW(h, &mut class);
+                (h, title_of(h), String::from_utf16_lossy(&class[..n.max(0) as usize]))
+            })
+            .collect()
+    }
+}
