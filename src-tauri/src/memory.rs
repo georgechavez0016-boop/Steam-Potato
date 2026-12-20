@@ -21,7 +21,9 @@ static DISCORD_HIDDEN_AT: Mutex<Option<Instant>> = Mutex::new(None);
 
 /// The menu was hidden: let its webview (and the keyboard's) use less memory.
 pub fn menu_asleep(asleep: bool) {
-    let Some(win) = state::app().and_then(|a| a.get_webview_window("main")) else { return };
+    // The menu's own webview (not get_webview_window: that stops finding it
+    // once the Discord panel shares the window).
+    let Some(win) = state::app().and_then(|a| a.get_webview("main")) else { return };
     let _ = win.with_webview(move |pw| unsafe {
         let ctl = pw.controller();
         let Ok(core) = ctl.CoreWebView2() else { return };

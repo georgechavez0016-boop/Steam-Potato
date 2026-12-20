@@ -12,8 +12,12 @@ const BIG_PICTURE_TITLE: &str = "Steam Big Picture Mode";
 /// A smart-TV browser name, which makes youtube.com/tv serve its TV layout.
 const TV_USER_AGENT: &str = "Mozilla/5.0 (SMART-TV; LINUX; Tizen 6.5) AppleWebKit/537.36 (KHTML, like Gecko) 85.0.4183.93/6.5 TV Safari/537.36";
 
-fn main_window() -> Option<tauri::WebviewWindow> {
-    state::app()?.get_webview_window("main")
+/// The menu's window. Looked up as a plain window: once the Discord panel is
+/// added to it, Tauri no longer counts it as a single-webview window, and
+/// get_webview_window("main") returns nothing (#55: the menu could then
+/// neither hide nor show).
+fn main_window() -> Option<tauri::Window> {
+    state::app()?.get_window("main")
 }
 
 /// Combo pressed: open the menu, or close whatever is open.
