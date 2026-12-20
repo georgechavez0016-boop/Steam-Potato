@@ -35,6 +35,7 @@ const ACTIONS = {
   "dc-mute": () => invoke("discord_key", { what: "mute" }),
   "dc-deafen": () => invoke("discord_key", { what: "deafen" }),
   "dc-switcher": () => invoke("discord_key", { what: "switcher" }),
+  "dc-type": () => invoke("discord_type"),
 };
 
 async function activate(n) {

@@ -284,6 +284,11 @@ async fn discord_key(what: String) {
 // ---------- Watch ----------
 
 #[tauri::command]
+async fn discord_type() {
+    actions::discord_type();
+}
+
+#[tauri::command]
 async fn service_tiles() -> Value {
     json!(apps::service_tiles(&state::config().services))
 }
@@ -466,6 +471,7 @@ fn with_commands(b: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
         discord_show,
         discord_hide,
         discord_key,
+        discord_type,
         service_tiles,
         open_service,
         open_cast,

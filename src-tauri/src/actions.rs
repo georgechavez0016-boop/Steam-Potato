@@ -401,6 +401,27 @@ pub fn hide_discord() {
     });
 }
 
+/// "Type a message": put the keyboard focus in Discord's message box, then
+/// open the on-screen keyboard, so the keys land in the channel you're in.
+/// (Before, the focus stayed on our menu and the typing went nowhere.)
+pub fn discord_type() {
+    let Some(app) = state::app().cloned() else { return };
+    let a = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        if let Some(wv) = a.get_webview(DISCORD_LABEL) {
+            let _ = wv.set_focus();
+            // Discord's message box is a rich-text editor marked role=textbox.
+            let _ = wv.eval(
+                "(document.querySelector('[role=textbox][data-slate-editor]') || document.querySelector('[role=textbox]'))?.focus()",
+            );
+        }
+    });
+    std::thread::spawn(|| {
+        std::thread::sleep(Duration::from_millis(120));
+        open_keyboard();
+    });
+}
+
 /// Discord's own shortcuts: mute, deafen, quick switcher.
 pub fn discord_key(what: &str) {
     let (mods, vk): (&[u16], u16) = match what {
