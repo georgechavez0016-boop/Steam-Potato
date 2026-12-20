@@ -21,5 +21,5 @@ button, but whether that works depends on how the controller connects:
   otherwise use a USB receiver or a different adapter. (George's current
   Bluetooth adapter can't wake his PC.)
 
-The **Wake check** on the Pair screen tells you which devices on your PC are
+The **"Can my controller wake this PC?"** button on the Pair screen tells you which devices on your PC are
 allowed to wake it.
