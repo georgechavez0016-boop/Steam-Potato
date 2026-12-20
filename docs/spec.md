@@ -12,7 +12,7 @@ It is built for George's living-room PC first, then released free on GitHub for 
 
 1. Every v1 task (launch, switch, close, type, pair, sleep) is done with a controller alone, with no mouse or keyboard at any step, setup included.
 2. Opening the menu from anywhere takes under 1 second from the button combo.
-3. It stays out of the way: under 1% CPU and under 60 MB memory while hidden (Discord, when open, adds its own web app's memory), and it never draws over Steam Big Picture.
+3. It stays out of the way: under 1% CPU and under 100 MB memory while hidden (Discord, when open, adds its own web app's memory), and it never draws over Steam Big Picture.
 4. Works with Xbox, PlayStation, Switch, generic and Steam Controller (2026) pads, with or without Steam running.
 5. A new user understands each widget from its shape and place on screen, without a tutorial.
 
@@ -62,7 +62,7 @@ It is built for George's living-room PC first, then released free on GitHub for 
 | Controllers | Status capsules show each pad's player number and battery | Battery ring and percent match the pad's report; charging shows a bolt; wired pads show no ring |
 | Low battery | Pop-up when a pad drops below 20% | Shows over games and Big Picture for 4 s; not shown for a Steam Controller while Big Picture is open |
 | Now Playing | Wide card shows the app in front with Resume, Close, hold-Y force close | Close asks the app to quit (it can still ask to save); holding Y for 2 s ends a frozen process |
-| Apps | Square tiles launch pinned apps; Big Picture, Browser, File Explorer pinned by default | Each tile shows the app's real icon; launching hides the menu; Pin an app picks from Start menu apps |
+| Apps | Square tiles launch pinned apps; Big Picture, Browser, File Explorer pinned by default | Each tile shows the app's real icon; launching hides the menu; Pin an app picks from Start menu apps; X on a tile unpins it |
 | Windows | Lists open windows; switch, minimize, close, hold-Y force close | The chosen window comes to the front even if a game was focused |
 | Discord | Discord tab embeds Discord's web app | QR sign-in works with the controller; trackpad or stick points and clicks; quick controls mute, deafen, jump to channel, type; voice keeps running when the menu hides |
 | Mouse mode | Stick or right trackpad moves the cursor; A click, B right click, left trackpad or right stick scrolls | Works in any desktop app; the combo leaves mouse mode |
@@ -76,10 +76,11 @@ It is built for George's living-room PC first, then released free on GitHub for 
 
 | Feature | Requirement | Acceptance criteria | Feasibility risk |
 |---|---|---|---|
-| Watch tab | Replaces Media. Square tiles for YouTube, Netflix, Twitch, Plex, Spotify, plus Add a service | Each tile opens the service's own Windows app if installed, else the website full screen in the default browser; YouTube opens its TV layout, which already works with a controller | Low. Not embedded in our window: DRM video plays reliably only in the real app or browser |
+| Watch tab | Replaces Media. Square tiles for YouTube, Netflix, Twitch, Plex, Spotify, plus Add a service | Each tile opens the service's own Windows app if installed, else the website in a full-screen Edge app window with Mouse mode turned on (George's choice, 20 Dec); YouTube opens its TV layout, which already works with a controller | Low. Not embedded in our window: DRM video plays reliably only in the real app or browser |
 | Cast to PC | Wide card on Watch shows how to send video from a phone | YouTube links with a TV code; Spotify lists the PC as a device; Android phones can cast their screen via Windows Wireless Display | Medium. iPhone screen mirroring (AirPlay) isn't built into Windows and is out of v1 |
 | Sound output | New dock circle shows the current output and expands to a list (TV speakers, headset, soundbar) | A picks the output; no automatic switching | Medium. Windows has no public API for this; the common workaround (used by apps like EarTrumpet) is undocumented |
 | Wake from controller | Press the controller's Home button to wake the PC from sleep | Works where the hardware allows; Steam Potato turns on wake for the controller's USB receiver and shows a check screen saying whether this PC supports it | High. Built-in Bluetooth usually can't wake a sleeping PC ([Microsoft Q&A](https://learn.microsoft.com/en-us/answers/questions/4030464/allow-xbox-controller-integrated-bluetooth-to-wake)); a USB dongle with USB wake enabled in the BIOS works on many boards. Turning the TV on needs an HDMI-CEC adapter such as [Pulse-Eight's](https://support.pulse-eight.com/support/solutions/articles/30000053002-what-is-the-pulse-eight-cec-adapter-and-libcec-), since most PC graphics cards don't send CEC |
+| Display controls (added 20 Dec, issue #52) | A Display circle in the dock: pick the main screen, turn HDR on or off per screen, and the Win+P modes (extend, duplicate, one screen only) | A layout change asks "Keep this?" and goes back by itself after 15 s without an answer; HDR changes take effect on the screen | Low. Main-screen switching confirmed on George's PC |
 | Ambient mode | After 10 idle minutes on Home, show game art, a large clock and controller batteries | Any button returns to Home; never shown during a game or video; Windows' own sleep timer still applies | Low |
 | Trackpad haptics | Steam Controller trackpads click and tick under your thumb when used in Steam Potato, as they do in Steam | A light tick as the pointer moves, a firmer click on a trackpad press and when focus moves between widgets; works with Steam closed; can be turned off in the config file | Medium. SDL turns off the controller's own haptics and offers only rumble, so Steam Potato sends Valve's haptic commands itself. **[repo note]** Tested on George's PC on 19 Dec: output reports 0x81 (pulse) and 0x82 (tick/click) are felt on both pads; feature reports 0xEA/0x8F are not |
 
@@ -124,17 +125,17 @@ v1 is done when George uses it for two weeks on his living-room PC without needi
 
 - **Couch test:** 10 everyday tasks (launch browser, search a video, reply on Discord, pair a pad, sleep the PC…) each done with a controller alone, first try.
 - **Speed:** menu on screen under 1 s after the combo; Home ready under 5 s after Windows sign-in.
-- **Footprint:** under 1% CPU and under 60 MB memory while hidden, measured in Task Manager over 10 minutes.
+- **Footprint:** under 1% CPU and under 100 MB memory while hidden, measured in Task Manager over 10 minutes. (George raised the limit from 60 MB on 20 Dec.)
 - **Coexistence:** zero times the menu covers Big Picture across a week of use.
 - **After public release:** GitHub stars, downloads per release and open bug count, checked monthly.
 
 ## Open questions
 
-- [x] **Do Steam Controller trackpads come through on Windows?** Yes. On 19 Dec both trackpads reported touch, movement, pressure and clicks on George's PC (SDL 3.4.22). Still to confirm: the same with Steam fully closed.
+- [x] **Do Steam Controller trackpads come through on Windows?** Yes. On 19 Dec both trackpads reported touch, movement, pressure and clicks on George's PC (SDL 3.4.22). Confirmed with Steam fully closed on 20 Dec.
 - [x] **Menu combo:** settled as hold Back + Start, changeable in the config file.
 - [x] **GitHub access:** Done on 19 Dec: the private repo georgechavez0016-boop/steam-potato holds the code.
-- [ ] **Does Discord's web app allow sign-in and voice inside an embedded Edge webview?** Engineering checks in the first week; fallback is opening Discord's desktop app.
-- [ ] **Can the hidden-memory target hold with a webview?** Engineering measures early; fallback is closing the menu window when hidden and reopening it on the combo.
+- [x] **Does Discord's web app allow sign-in and voice inside an embedded Edge webview?** Yes. On 20 Dec a call held steady for about 40 minutes, and mic and headset worked (after a DNS flush on George's network).
+- [x] **Can the hidden-memory target hold with a webview?** Yes, with the limit set at 100 MB: Task Manager showed 30 to 38 MB with the menu hidden on 20 Dec.
 
 ## Build order
 
