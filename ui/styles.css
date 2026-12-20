@@ -188,3 +188,18 @@ body.pointer .pointer-hint { display: block; }
 #note.show { display: block; }
 
 #pop-output { max-width: 820px; }
+
+/* ---------- Couch hills backdrop ----------
+   One inline SVG behind everything; the sky changes with the time of day
+   (morning, day, evening, night). Panels stay solid, so text contrast is
+   unchanged. Only the night stars animate, and they stop while the menu
+   is hidden or Reduce Motion is on. */
+#scene { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+#scene svg { width: 100%; height: 100%; display: block; }
+#stage { z-index: 1; }
+#scene .stars circle { animation: twinkle 6s ease-in-out infinite alternate; }
+#scene .stars circle:nth-child(3n) { animation-delay: -2s; }
+#scene .stars circle:nth-child(3n+1) { animation-delay: -4s; }
+@keyframes twinkle { from { opacity: .25; } to { opacity: .9; } }
+body.asleep #scene * { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { #scene .stars circle { animation: none; opacity: .6; } }

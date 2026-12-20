@@ -259,9 +259,42 @@ function tick() {
   const date = now.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
   $("#time").textContent = time; $("#date").textContent = date;
   $("#amb-time").textContent = time; $("#amb-date").textContent = date;
+  renderScene(now);
   // Ambient mode after a quiet spell on Home.
   if (ui.ambientMinutes > 0 && ui.mode === "menu" && ui.tab === "home" && !ui.layer &&
       Date.now() - ui.idleSince > ui.ambientMinutes * 60000) startAmbient();
+}
+
+// ---------- Couch hills backdrop ----------
+// Rolling hills under a sky that follows the clock. Redrawn only when the
+// part of the day changes, so it costs nothing between those moments.
+const SKIES = {
+  morning: { top: "#0D1117", mid: "#11202A", band: "rgba(111,208,180,.16)", sun: "#FFE08A", sunA: .14, hills: ["#13202A", "#101A22", "#0D1117"], stars: 0 },
+  day:     { top: "#0D1117", mid: "#121C2A", band: "rgba(120,170,230,.12)", sun: "#E9EDF2", sunA: .08, hills: ["#141E2B", "#111923", "#0D1117"], stars: 0 },
+  evening: { top: "#0D1117", mid: "#1A1A26", band: "rgba(242,181,68,.22)", sun: "#F2B544", sunA: .18, hills: ["#131A26", "#10161F", "#0D1117"], stars: .25 },
+  night:   { top: "#080B12", mid: "#0D1320", band: "rgba(90,120,200,.14)", sun: "#C9D6F2", sunA: .10, hills: ["#111827", "#0E1420", "#0B1018"], stars: 1 },
+};
+function partOfDay(h) { return h >= 5 && h < 11 ? "morning" : h >= 11 && h < 17 ? "day" : h >= 17 && h < 21 ? "evening" : "night"; }
+let scenePart = null;
+function renderScene(now = new Date()) {
+  const part = partOfDay(now.getHours());
+  if (part === scenePart) return;
+  scenePart = part;
+  const t = SKIES[part];
+  let stars = "";
+  if (t.stars) for (let i = 0; i < 40; i++) {
+    stars += `<circle cx="${(i * 977) % 1920}" cy="${30 + (i * 613) % 520}" r="${1 + (i % 3) * .6}" fill="#E9EDF2"/>`;
+  }
+  $("#scene").innerHTML = `<svg viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMax slice">
+    <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.top}"/><stop offset=".55" stop-color="${t.mid}"/><stop offset=".72" stop-color="${t.band}"/><stop offset=".78" stop-color="${t.mid}"/></linearGradient>
+    <radialGradient id="sun" cx="1480" cy="760" r="420" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${t.sun}" stop-opacity="${t.sunA}"/><stop offset="1" stop-color="${t.sun}" stop-opacity="0"/></radialGradient></defs>
+    <rect width="1920" height="1080" fill="${t.top}"/><rect width="1920" height="1080" fill="url(#sky)"/>
+    <g class="stars" opacity="${t.stars}">${stars}</g>
+    <circle cx="1480" cy="760" r="420" fill="url(#sun)"/>
+    <path d="M0 800C260 700 520 690 760 760S1240 860 1500 770 1800 690 1920 720V1080H0z" fill="${t.hills[0]}"/>
+    <path d="M0 880C300 820 560 860 860 900S1400 860 1640 850 1860 880 1920 890V1080H0z" fill="${t.hills[1]}"/>
+    <path d="M0 960C380 930 760 990 1100 980S1700 940 1920 960V1080H0z" fill="${t.hills[2]}"/>
+  </svg>`;
 }
 
 // ---------- Windows tab ----------
@@ -513,6 +546,7 @@ listen("mode", ({ mode }) => {
   ui.mode = mode;
   // Show the cursor whenever the stick drives it (Discord pointer or mouse mode).
   document.body.classList.toggle("pointer", mode === "pointer" || mode === "mouse");
+  document.body.classList.toggle("asleep", mode === "hidden" || mode === "mouse");
 });
 listen("goto", ({ tab }) => showTab(tab));
 listen("bt-devices", (list) => { btFound = list || []; renderBt(); });
