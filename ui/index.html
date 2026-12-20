@@ -112,11 +112,17 @@
     <div id="out-list"></div>
   </div>
   <div class="popover" id="pop-display" role="dialog" aria-label="Display">
-    <h2>Main display</h2>
-    <div id="disp-main"></div>
-    <div id="disp-hdr"></div>
-    <h2 class="gap">Use screens</h2>
-    <div id="disp-modes"></div>
+    <div class="disp-cols">
+      <div class="disp-col">
+        <h2>Main display</h2>
+        <div id="disp-main"></div>
+        <div id="disp-hdr"></div>
+      </div>
+      <div class="disp-col">
+        <h2>Use screens</h2>
+        <div id="disp-modes"></div>
+      </div>
+    </div>
     <div class="hint">Every change asks you to keep it, and goes back by itself after 15 s</div>
   </div>
   <div id="disp-confirm" role="alertdialog" aria-label="Keep this display layout?">

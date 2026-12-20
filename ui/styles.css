@@ -205,8 +205,11 @@ body.asleep #scene * { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { #scene .stars circle { animation: none; opacity: .6; } }
 
 /* ---------- Display: popover and the keep-or-go-back check ---------- */
-#pop-display { max-width: 640px; }
-#pop-display h2.gap { margin-top: 14px; }
+/* Two columns side by side, so three or more screens still fit under the tabs. */
+#pop-display { max-width: 1240px; }
+.disp-cols { display: grid; grid-template-columns: minmax(440px, auto) minmax(360px, auto); gap: 0 20px; }
+.disp-col { display: flex; flex-direction: column; gap: 6px; max-height: 640px; overflow-y: auto; padding: 6px; }
+#disp-hdr { margin-top: 8px; }
 #disp-label { max-width: 200px; }
 #disp-confirm { position: fixed; inset: 0; background: rgba(5, 8, 14, .72); z-index: 40; display: none; align-items: center; justify-content: center; }
 #disp-confirm.open { display: flex; }
@@ -218,3 +221,5 @@ body.asleep #scene * { animation-play-state: paused; }
 .confirm-fill { height: 100%; border-radius: 4px; background: var(--focus); width: 100%; }
 .confirm-row { display: flex; gap: 16px; }
 .confirm-card .hint { font-size: 22px; color: var(--text-3); }
+/* Rows in these lists span the popover, so "Now" / "On" sit at the right edge. */
+#pop-display .menu-item, #out-list .menu-item { width: 100%; }

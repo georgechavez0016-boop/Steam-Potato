@@ -102,35 +102,79 @@ fn connection(t: DISPLAYCONFIG_VIDEO_OUTPUT_TECHNOLOGY) -> &'static str {
     }
 }
 
+// Windows 11 24H2 split HDR from wide colour and added these two calls;
+// the crate doesn't have them yet, so they're laid out here (wingdi.h).
+const GET_ADVANCED_COLOR_INFO_2: i32 = 15;
+const SET_HDR_STATE: i32 = 16;
+
+#[repr(C)]
+#[derive(Default)]
+struct AdvancedColorInfo2 {
+    header: DISPLAYCONFIG_DEVICE_INFO_HEADER,
+    value: u32,
+    color_encoding: i32,
+    bits_per_color_channel: u32,
+    active_color_mode: i32,
+}
+
+#[repr(C)]
+#[derive(Default)]
+struct SetHdrState {
+    header: DISPLAYCONFIG_DEVICE_INFO_HEADER,
+    value: u32,
+}
+
+fn header(kind: i32, size: usize, adapter: LUID, target: u32) -> DISPLAYCONFIG_DEVICE_INFO_HEADER {
+    DISPLAYCONFIG_DEVICE_INFO_HEADER { r#type: DISPLAYCONFIG_DEVICE_INFO_TYPE(kind), size: size as u32, adapterId: adapter, id: target }
+}
+
 /// (supported, on)
 fn hdr_state(adapter: LUID, target: u32) -> (bool, bool) {
     unsafe {
+        // 24H2 and later: bit 4 HDR supported, bit 5 HDR switched on by the user.
+        let mut c2 = AdvancedColorInfo2 { header: header(GET_ADVANCED_COLOR_INFO_2, std::mem::size_of::<AdvancedColorInfo2>(), adapter, target), ..Default::default() };
+        if DisplayConfigGetDeviceInfo(&mut c2.header) == 0 {
+            let v = c2.value;
+            return (v & (1 << 4) != 0, v & (1 << 5) != 0);
+        }
+        // Older Windows: bit 0 supported, bit 1 on, bit 3 blocked by policy.
         let mut c = DISPLAYCONFIG_GET_ADVANCED_COLOR_INFO::default();
-        c.header.r#type = DISPLAYCONFIG_DEVICE_INFO_GET_ADVANCED_COLOR_INFO;
-        c.header.size = std::mem::size_of::<DISPLAYCONFIG_GET_ADVANCED_COLOR_INFO>() as u32;
-        c.header.adapterId = adapter;
-        c.header.id = target;
+        c.header = header(DISPLAYCONFIG_DEVICE_INFO_GET_ADVANCED_COLOR_INFO.0, std::mem::size_of::<DISPLAYCONFIG_GET_ADVANCED_COLOR_INFO>(), adapter, target);
         if DisplayConfigGetDeviceInfo(&mut c.header) != 0 {
             return (false, false);
         }
         let v = c.Anonymous.value;
-        // bit 0 supported, bit 1 enabled, bit 2 wide colour forced off, bit 3 force disabled
         (v & 1 != 0 && v & 8 == 0, v & 2 != 0)
     }
 }
 
+/// Switch HDR and check that Windows really did it.
 pub fn set_hdr(id: &str, on: bool) -> bool {
-    let Some(screen) = layout().screens.into_iter().find(|s| s.id == id) else { return false };
-    let (adapter, target) = parse_id(&screen.id);
-    unsafe {
-        let mut s = DISPLAYCONFIG_SET_ADVANCED_COLOR_STATE::default();
-        s.header.r#type = DISPLAYCONFIG_DEVICE_INFO_SET_ADVANCED_COLOR_STATE;
-        s.header.size = std::mem::size_of::<DISPLAYCONFIG_SET_ADVANCED_COLOR_STATE>() as u32;
-        s.header.adapterId = adapter;
-        s.header.id = target;
-        s.Anonymous.value = on as u32;
-        DisplayConfigSetDeviceInfo(&s.header) == 0
+    let (adapter, target) = parse_id(id);
+    let sent = unsafe {
+        let mut s2 = SetHdrState { header: header(SET_HDR_STATE, std::mem::size_of::<SetHdrState>(), adapter, target), value: on as u32 };
+        let r2 = DisplayConfigSetDeviceInfo(&mut s2.header);
+        if r2 == 0 {
+            true
+        } else {
+            let mut s = DISPLAYCONFIG_SET_ADVANCED_COLOR_STATE::default();
+            s.header = header(DISPLAYCONFIG_DEVICE_INFO_SET_ADVANCED_COLOR_STATE.0, std::mem::size_of::<DISPLAYCONFIG_SET_ADVANCED_COLOR_STATE>(), adapter, target);
+            s.Anonymous.value = on as u32;
+            let r = DisplayConfigSetDeviceInfo(&s.header);
+            crate::log::line(&format!("set_hdr {id} {on}: new call {r2}, old call {r}"));
+            r == 0
+        }
+    };
+    // The screen takes a moment to switch.
+    for _ in 0..15 {
+        std::thread::sleep(std::time::Duration::from_millis(200));
+        if hdr_state(adapter, target).1 == on {
+            crate::log::line(&format!("set_hdr {id} {on}: done"));
+            return true;
+        }
     }
+    crate::log::line(&format!("set_hdr {id} {on}: sent={sent} but state didn't change"));
+    false
 }
 
 fn parse_id(id: &str) -> (LUID, u32) {
