@@ -203,7 +203,7 @@ async fn close_keyboard() {
 
 #[tauri::command]
 async fn osk_type(text: String) {
-    win::inject::type_text(&text);
+    actions::osk_type(&text);
 }
 
 #[tauri::command]

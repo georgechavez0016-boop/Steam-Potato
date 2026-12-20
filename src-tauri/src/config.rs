@@ -61,6 +61,10 @@ pub struct Config {
     pub mode_toasts: bool,
     pub pins: Vec<Pin>,
     pub services: Vec<Service>,
+    /// Default Watch tiles this settings file has already been given, so a
+    /// tile added in a later version shows up once without overriding the
+    /// user's own list.
+    pub seen_services: Vec<String>,
     /// Friendly name of this PC, shown on the Cast card.
     pub pc_name: String,
 }
@@ -88,7 +92,9 @@ impl Default for Config {
                 Service { name: "Twitch".into(), url: "https://www.twitch.tv".into(), app: String::new(), tint: "#24163D".into() },
                 Service { name: "Plex".into(), url: "https://app.plex.tv".into(), app: "Plex".into(), tint: "#2E2610".into() },
                 Service { name: "Spotify".into(), url: "https://open.spotify.com".into(), app: "Spotify".into(), tint: "#102E1C".into() },
+                Service { name: "Dropout".into(), url: "https://www.dropout.tv".into(), app: String::new(), tint: "#2E2A10".into() },
             ],
+            seen_services: Vec::new(),
             pc_name: std::env::var("COMPUTERNAME").unwrap_or_else(|_| "this PC".into()),
         }
     }
@@ -112,8 +118,13 @@ pub fn load_error() -> Option<&'static str> {
 
 pub fn load() -> Config {
     match std::fs::read_to_string(path()) {
-        Ok(text) => match serde_json::from_str(&text) {
-            Ok(cfg) => cfg,
+        Ok(text) => match serde_json::from_str::<Config>(&text) {
+            Ok(mut cfg) => {
+                if add_new_services(&mut cfg) {
+                    let _ = save(&cfg);
+                }
+                cfg
+            }
             Err(e) => {
                 // Run on the defaults, but say so (see main.rs) and keep a copy
                 // of the file, so a typo doesn't quietly cost the user their
@@ -130,6 +141,29 @@ pub fn load() -> Config {
             cfg
         }
     }
+}
+
+/// Give an existing settings file any default Watch tile it hasn't had yet.
+/// Returns true if anything changed.
+fn add_new_services(cfg: &mut Config) -> bool {
+    let defaults = Config::default().services;
+    if cfg.seen_services.is_empty() {
+        // Files from before this field: everything already listed counts as
+        // seen, and so do the five original tiles, whether kept or removed.
+        cfg.seen_services = defaults.iter().take(5).map(|s| s.url.clone()).collect();
+    }
+    let mut changed = false;
+    for d in defaults {
+        if cfg.seen_services.contains(&d.url) {
+            continue;
+        }
+        cfg.seen_services.push(d.url.clone());
+        if !cfg.services.iter().any(|s| s.url == d.url) {
+            cfg.services.push(d);
+        }
+        changed = true;
+    }
+    changed
 }
 
 pub fn save(cfg: &Config) -> std::io::Result<()> {

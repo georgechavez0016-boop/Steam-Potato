@@ -307,6 +307,7 @@ pub fn open_keyboard() {
         return;
     }
     state::set_keyboard_return(prev);
+    TYPING_TO_DISCORD.store(false, std::sync::atomic::Ordering::Relaxed);
     // Typing goes to the window in front, so it must stay the one the user
     // was in; showing our keyboard window can take the foreground (#56).
     let before = wins::foreground_hwnd().map(|h| h.0 as isize);
@@ -335,6 +336,7 @@ pub fn open_keyboard() {
 }
 
 pub fn close_keyboard() {
+    TYPING_TO_DISCORD.store(false, std::sync::atomic::Ordering::Relaxed);
     if let Some(osk) = state::app().and_then(|a| a.get_webview_window("osk")) {
         let _ = osk.hide();
     }
@@ -358,7 +360,49 @@ fn no_activate(w: &tauri::WebviewWindow) {
 }
 
 /// A key from the on-screen keyboard.
+/// True while the keyboard was opened by Discord's "Type a message": text then
+/// goes straight into Discord's message box instead of as faked key presses
+/// (the first faked letter got lost there, #56).
+static TYPING_TO_DISCORD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+fn typing_to_discord() -> bool {
+    TYPING_TO_DISCORD.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// Text from the on-screen keyboard.
+pub fn osk_type(text: &str) {
+    if typing_to_discord() {
+        discord_edit("insertText", text);
+    } else {
+        inject::type_text(text);
+    }
+}
+
+/// Run an editing command in Discord's message box (insertText, delete).
+fn discord_edit(command: &str, text: &str) {
+    let Some(app) = state::app().cloned() else { return };
+    // JSON-encode the text so any character is safe inside the script.
+    let arg = serde_json::to_string(text).unwrap_or_else(|_| "\"\"".into());
+    let js = format!(
+        "(()=>{{const b=document.querySelector('[role=textbox][data-slate-editor]')||document.querySelector('[role=textbox]');\
+         if(!b)return;if(document.activeElement!==b)b.focus();document.execCommand('{command}',false,{arg});}})()"
+    );
+    let a = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        if let Some(wv) = a.get_webview(DISCORD_LABEL) {
+            let _ = wv.eval(&js);
+        }
+    });
+}
+
 pub fn osk_key(name: &str) {
+    if typing_to_discord() {
+        match name {
+            "backspace" => return discord_edit("delete", ""),
+            "space" => return discord_edit("insertText", " "),
+            _ => {}
+        }
+    }
     match name {
         "backspace" => inject::key(inject::VK_BACK),
         "enter" => inject::key(inject::VK_RETURN),
@@ -469,6 +513,7 @@ pub fn discord_type() {
     std::thread::spawn(|| {
         std::thread::sleep(Duration::from_millis(120));
         open_keyboard();
+        TYPING_TO_DISCORD.store(true, std::sync::atomic::Ordering::Relaxed);
         // Again once the keyboard is up, in case showing it moved the focus.
         std::thread::sleep(Duration::from_millis(250));
         focus_discord_box("after keyboard");
