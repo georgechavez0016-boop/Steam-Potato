@@ -46,3 +46,12 @@ Steam > Settings > Controller > **Desktop Layout** > Edit, find the Start
 button's long-press action ("Change action set" or similar), and remove it.
 Or change Steamed Potato's combo in `%APPDATA%\SteamedPotato\config.json` to
 buttons without a long-press action.
+
+## Right stick moves the mouse instead of scrolling
+
+In Mouse mode, Steamed Potato scrolls with the right stick (up/down, and
+left/right for rows of shows). If the pointer moves as well, that's Steam: with
+Steam running, its **Desktop Layout** for the Steam Controller can map the right
+stick to the mouse in any non-Steam window. Steam > Settings > Controller >
+**Desktop Layout** > Edit, and set the right joystick to **None** (or to a scroll
+wheel). The trackpads keep working.
