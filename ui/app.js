@@ -53,6 +53,8 @@ function fit() {
   const stage = $("#stage");
   stage.style.transform = `translate(${(innerWidth - 1920 * s) / 2}px, ${(innerHeight - 1080 * s) / 2}px) scale(${s})`;
   if (ui.tab === "discord") placeDiscord();
+  Motion.placeUnderline(true);
+  if (ui.focus) Motion.focus(ui.focus, true);
 }
 addEventListener("resize", fit);
 
@@ -94,6 +96,8 @@ function setFocus(n) {
     if (!ui.layer) ui.lastFocus[ui.tab] = n;
     n.dispatchEvent(new CustomEvent("focusin-pad"));
   }
+  Motion.focus(n, ui.snapRing);
+  ui.snapRing = false;
 }
 function ensureFocus() {
   const list = focusables();
@@ -125,8 +129,10 @@ function move(dir) {
 }
 
 // ---------- Tabs ----------
-function showTab(tab) {
+function showTab(tab, dir) {
   if (!TABS.includes(tab)) return;
+  const changed = tab !== ui.tab;
+  if (dir == null) dir = TABS.indexOf(tab) - TABS.indexOf(ui.tab);
   closeLayer();
   ui.tab = tab;
   $$(".place").forEach((p) => p.classList.toggle("current", p.dataset.tab === tab));
@@ -135,11 +141,13 @@ function showTab(tab) {
   if (tab === "windows") refreshWindows();
   if (tab === "discord") placeDiscord(); else { invoke("discord_hide"); setPointer(false); }
   if (tab === "watch") loadServices();
+  if (changed) Motion.tab($("#" + tab), dir);
   ui.focus = null;
+  ui.snapRing = true;
   ensureFocus();
 }
 function cycleTab(step) {
-  showTab(TABS[(TABS.indexOf(ui.tab) + step + TABS.length) % TABS.length]);
+  showTab(TABS[(TABS.indexOf(ui.tab) + step + TABS.length) % TABS.length], step);
 }
 
 // ---------- Layers (popovers and full-screen sheets) ----------
@@ -616,10 +624,13 @@ listen("mode", ({ mode }) => {
   // Show the cursor whenever the stick drives it (Discord pointer or mouse mode).
   document.body.classList.toggle("pointer", mode === "pointer" || mode === "mouse");
   document.body.classList.toggle("asleep", mode === "hidden" || mode === "mouse");
+  if (mode === "hidden" || mode === "mouse") Motion.menuOut();
+  else if (mode === "menu") Motion.menuIn();
 });
 listen("goto", ({ tab }) => showTab(tab));
 listen("bt-devices", (list) => { btFound = list || []; renderBt(); });
 listen("shown", () => {
+  Motion.menuIn();
   ui.idleSince = Date.now();
   if (ui.layer === "ambient") stopAmbient();
   refreshVolume(); refreshOutputs(); refreshDisplays(); loadPins();
