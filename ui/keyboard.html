@@ -29,6 +29,10 @@
 "use strict";
 const T = window.__TAURI__;
 const invoke = (c, a) => T.core.invoke(c, a).catch(() => null);
+// Keys go out one at a time, in order: the commands run in parallel in the
+// app, so quick presses (d, e, f) could otherwise land as "fed" (#56).
+let keyQueue = Promise.resolve();
+const send = (c, a) => (keyQueue = keyQueue.then(() => invoke(c, a)));
 const LAYOUTS = {
   abc: ["1234567890", "qwertyuiop", "asdfghjkl'", "zxcvbnm,.?"],
   sym: ["1234567890", "@#$%&*-+=/", "()[]{}<>:;", "!\"_~|\\^`.,"],
@@ -62,17 +66,17 @@ function render() {
   window.KEYS = all;
 }
 function press(kind, label) {
-  if (kind === "char") { invoke("osk_type", { text: label }); typed++; if (shift) { shift = false; render(); } }
+  if (kind === "char") { send("osk_type", { text: label }); typed++; if (shift) { shift = false; render(); } }
   else if (kind === "shift") { shift = !shift; render(); }
   else if (kind === "sym") { layout = layout === "sym" ? "abc" : "sym"; render(); }
-  else if (kind === ".com") { invoke("osk_type", { text: ".com" }); typed += 4; }
-  else if (kind === "space") { invoke("osk_key", { name: kind }); typed++; }
+  else if (kind === ".com") { send("osk_type", { text: ".com" }); typed += 4; }
+  else if (kind === "space") { send("osk_key", { name: kind }); typed++; }
   else if (kind === "backspace") backspace();
-  else invoke("osk_key", { name: kind });
+  else send("osk_key", { name: kind });
 }
 function backspace() {
   if (typed <= 0) return close();
-  invoke("osk_key", { name: "backspace" });
+  send("osk_key", { name: "backspace" });
   typed--;
 }
 function moveFocus(dx, dy) {
@@ -91,9 +95,9 @@ ME.listen("pad", ({ payload: { b } }) => {
     case "right": moveFocus(1, 0); break;
     case "a": { const [label, kind] = window.KEYS[fy][fx]; press(kind, label); break; }
     case "b": backspace(); break;
-    case "x": invoke("osk_key", { name: "space" }); typed++; break;
+    case "x": send("osk_key", { name: "space" }); typed++; break;
     case "y": close(); break;
-    case "start": invoke("osk_key", { name: "enter" }); break;
+    case "start": send("osk_key", { name: "enter" }); break;
     case "lt": shift = !shift; render(); break;
     case "rt": layout = layout === "sym" ? "abc" : "sym"; render(); break;
   }
