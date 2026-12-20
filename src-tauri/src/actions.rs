@@ -57,17 +57,26 @@ pub fn show_menu() {
         drop(app);
     });
     // Take the foreground off the main thread (it waits and retries), with
-    // the stronger route if a full-screen game holds on to it (#47).
+    // the stronger route if a game or overlay holds on to it (#47). Only call
+    // it shown once Windows really has the menu in front.
+    SHOWING.store(true, std::sync::atomic::Ordering::Relaxed);
     std::thread::spawn(|| {
         std::thread::sleep(Duration::from_millis(50));
-        if let Some(h) = main_hwnd() {
-            if !wins::force_focus(h) {
-                toast("Menu is behind your game", "Press Alt+Tab, or switch the game to borderless window");
+        let front = main_hwnd().is_some_and(wins::force_focus);
+        let fg = wins::foreground().map(|w| w.exe).unwrap_or_default();
+        crate::log::line(&format!("show_menu: in front={front} (foreground now: {fg})"));
+        SHOWING.store(false, std::sync::atomic::Ordering::Relaxed);
+        if front {
+            state::set_mode(Mode::Menu);
+            state::emit_main("shown", serde_json::json!({}));
+        } else {
+            if let Some(h) = main_hwnd() {
+                wins::force_hide(h);
             }
+            state::set_mode(Mode::Hidden);
+            toast("Couldn't bring the menu forward", "Try Back + Start again, or press Alt+Tab");
         }
     });
-    state::set_mode(Mode::Menu);
-    state::emit_main("shown", serde_json::json!({}));
 }
 
 /// Hide the menu. With `resume`, put the Now Playing app back in front.
@@ -105,6 +114,9 @@ pub fn hide_menu(resume: bool) {
     }
 }
 
+/// A show is under way: the watchdog leaves the window alone meanwhile.
+static SHOWING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 fn main_hwnd() -> Option<windows::Win32::Foundation::HWND> {
     main_window()?.hwnd().ok().map(|h| wins::hwnd(h.0 as isize))
 }
@@ -132,6 +144,10 @@ pub fn switch_to(target: isize) {
 /// means the menu really is hidden. Called from the watcher loop.
 fn check_mode_matches_window(stale: &mut u8) {
     let Some(h) = main_hwnd() else { return };
+    if SHOWING.load(std::sync::atomic::Ordering::Relaxed) {
+        *stale = 0;
+        return;
+    }
     let mode = state::mode();
     if !matches!(mode, Mode::Hidden | Mode::Mouse) || !wins::is_visible(h) {
         *stale = 0;
@@ -286,7 +302,12 @@ pub fn show_discord(x: f64, y: f64, w: f64, h: f64) {
         let Some(win) = a.get_window("main") else { return };
         let url = "https://discord.com/app".parse().unwrap();
         // Discord keeps you signed in through its own cookies in our WebView2 profile.
-        let builder = tauri::webview::WebviewBuilder::new(DISCORD_LABEL, WebviewUrl::External(url));
+        // Its own WebView2 environment (own browser and GPU processes), so
+        // unloading Discord frees everything it used, not just its page.
+        let mut builder = tauri::webview::WebviewBuilder::new(DISCORD_LABEL, WebviewUrl::External(url));
+        if let Some(local) = std::env::var_os("LOCALAPPDATA") {
+            builder = builder.data_directory(std::path::PathBuf::from(local).join("SteamPotato").join("discord-webview"));
+        }
         match win.add_child(builder, LogicalPosition::new(x, y), LogicalSize::new(w, h)) {
             Ok(wv) => allow_discord_media(&wv),
             Err(e) => state::emit_main("note", serde_json::json!({ "text": format!("Discord didn't open: {e}") })),

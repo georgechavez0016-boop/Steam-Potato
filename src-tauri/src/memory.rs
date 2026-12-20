@@ -1,7 +1,7 @@
 //! Keeping memory down while the menu isn't in use.
 //!
-//! - Hidden menu: its WebView2 is made invisible, asked to use little memory,
-//!   and suspended. Showing the menu undoes all three.
+//! - Hidden menu: its WebView2 is made invisible and asked to use little
+//!   memory. (Not suspended: calls waiting on a suspended page hang.)
 //! - Discord panel: closed for good once it has been off screen for a while
 //!   and no voice call is running. Opening the tab again reloads it (you stay
 //!   signed in through its cookies).
@@ -19,7 +19,7 @@ const DISCORD_GRACE: Duration = Duration::from_secs(90);
 
 static DISCORD_HIDDEN_AT: Mutex<Option<Instant>> = Mutex::new(None);
 
-/// The menu was hidden: let its webview sleep.
+/// The menu was hidden: let its webview (and the keyboard's) use less memory.
 pub fn menu_asleep(asleep: bool) {
     let Some(win) = state::app().and_then(|a| a.get_webview_window("main")) else { return };
     let _ = win.with_webview(move |pw| unsafe {
@@ -30,14 +30,15 @@ pub fn menu_asleep(asleep: bool) {
             if let Ok(c19) = core.cast::<ICoreWebView2_19>() {
                 let _ = c19.SetMemoryUsageTargetLevel(COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW);
             }
-            if let Ok(c3) = core.cast::<ICoreWebView2_3>() {
-                let done = webview2_com::TrySuspendCompletedHandler::create(Box::new(|_, _| Ok(())));
-                let _ = c3.TrySuspend(&done);
+            // The keyboard window sits hidden most of the time too.
+            if let Some(osk) = state::app().and_then(|a| a.get_webview_window("osk")) {
+                let _ = osk.with_webview(|pw| {
+                    if let Ok(c19) = pw.controller().CoreWebView2().and_then(|c| c.cast::<ICoreWebView2_19>()) {
+                        let _ = c19.SetMemoryUsageTargetLevel(COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW);
+                    }
+                });
             }
         } else {
-            if let Ok(c3) = core.cast::<ICoreWebView2_3>() {
-                let _ = c3.Resume();
-            }
             if let Ok(c19) = core.cast::<ICoreWebView2_19>() {
                 let _ = c19.SetMemoryUsageTargetLevel(COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL);
             }

@@ -4,6 +4,7 @@
 mod actions;
 mod config;
 mod input;
+mod log;
 mod memory;
 mod state;
 mod win;
