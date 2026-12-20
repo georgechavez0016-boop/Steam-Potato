@@ -432,9 +432,42 @@ pub fn osk_key(name: &str) {
 
 // ---------- YouTube TV ----------
 
+/// The Edge window showing YouTube's TV layout, so Back can close it.
+static EDGE_YOUTUBE: std::sync::atomic::AtomicIsize = std::sync::atomic::AtomicIsize::new(0);
+
+/// YouTube's TV layout in Edge app mode, so the user's Edge extensions (uBlock
+/// Origin) run (George's pick, 20 Dec). The pad sends TV keys (Media mode).
+/// Edge ignores --user-agent when it's already running, and then YouTube shows
+/// its normal site instead. If Edge can't be started, the built-in TV view opens.
 pub fn open_youtube() {
-    let Some(app) = state::app().cloned() else { return };
     hide_discord();
+    hide_menu(false);
+    let args = format!(
+        "--app=https://www.youtube.com/tv --start-fullscreen \"--user-agent={TV_USER_AGENT}\""
+    );
+    if !crate::win::apps::shell_open("msedge", &args) {
+        crate::log::line("youtube: Edge didn't start, using the built-in TV view");
+        return open_youtube_builtin();
+    }
+    state::set_mode(Mode::Media);
+    EDGE_YOUTUBE.store(0, std::sync::atomic::Ordering::Relaxed);
+    // Remember Edge's window once it's in front, for Back.
+    std::thread::spawn(|| {
+        for _ in 0..40 {
+            std::thread::sleep(Duration::from_millis(250));
+            if let Some(w) = wins::foreground().filter(|w| w.exe.to_ascii_lowercase().ends_with("msedge.exe")) {
+                crate::log::line(&format!("youtube: Edge window '{}'", w.title));
+                EDGE_YOUTUBE.store(w.hwnd, std::sync::atomic::Ordering::Relaxed);
+                return;
+            }
+        }
+        crate::log::line("youtube: Edge window never came to the front");
+    });
+}
+
+/// YouTube's TV layout in Steam Potato's own browser (no extensions).
+fn open_youtube_builtin() {
+    let Some(app) = state::app().cloned() else { return };
     let a = app.clone();
     // Build off the main thread: creating a webview waits on the main thread,
     // so doing it there (or in a sync command) hangs the app.
@@ -467,6 +500,10 @@ pub fn close_media() {
         let _ = w.run_on_main_thread(move || {
             let _ = w2.close();
         });
+    }
+    let edge = EDGE_YOUTUBE.swap(0, std::sync::atomic::Ordering::Relaxed);
+    if edge != 0 && wins::is_alive(edge) {
+        wins::close(wins::hwnd(edge));
     }
     show_menu();
 }
@@ -697,6 +734,13 @@ pub fn watch_big_picture() {
                 show_after_wake = false;
                 crate::log::line("wake: unlocked, showing the menu");
                 std::thread::sleep(Duration::from_millis(800));
+                show_menu();
+            }
+            // YouTube's Edge window closed some other way: the pad goes back to the menu.
+            let edge = EDGE_YOUTUBE.load(std::sync::atomic::Ordering::Relaxed);
+            if edge != 0 && state::mode() == Mode::Media && !wins::is_alive(edge) {
+                EDGE_YOUTUBE.store(0, std::sync::atomic::Ordering::Relaxed);
+                crate::log::line("youtube: Edge window closed, back to the menu");
                 show_menu();
             }
             check_mode_matches_window(&mut stale);
