@@ -260,8 +260,14 @@ async fn open_service(index: usize) -> bool {
         actions::open_youtube();
         return true;
     }
+    // Streaming sites need pointing and clicking, so the pad drives the
+    // mouse straight away (George's pick); Back + Start or B brings the menu back.
     actions::hide_menu(false);
-    apps::open_service(s)
+    let ok = apps::open_service(s);
+    if ok {
+        state::set_mode(state::Mode::Mouse);
+    }
+    ok
 }
 
 #[tauri::command]

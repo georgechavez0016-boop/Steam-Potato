@@ -199,8 +199,24 @@ pub fn force_focus(h: HWND) -> bool {
             std::thread::sleep(std::time::Duration::from_millis(40));
         }
     }
-    // Last try, the gentle route.
-    focus(h)
+    if focus(h) {
+        return true;
+    }
+    // Last resort: Windows nearly always lets a window that is being
+    // restored from minimized come to the front.
+    unsafe {
+        let _ = ShowWindow(h, SW_MINIMIZE);
+        std::thread::sleep(std::time::Duration::from_millis(60));
+        let _ = ShowWindow(h, SW_RESTORE);
+        let _ = SetForegroundWindow(h);
+        for _ in 0..10 {
+            if GetForegroundWindow() == h {
+                return true;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(40));
+        }
+    }
+    false
 }
 
 pub fn is_visible(h: HWND) -> bool {
