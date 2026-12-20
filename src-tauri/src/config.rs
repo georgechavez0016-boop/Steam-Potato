@@ -103,9 +103,27 @@ fn path() -> PathBuf {
     dir().join("config.json")
 }
 
+/// Why the settings file couldn't be read at start-up, if it couldn't.
+static LOAD_ERROR: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
+pub fn load_error() -> Option<&'static str> {
+    LOAD_ERROR.get().map(|s| s.as_str())
+}
+
 pub fn load() -> Config {
     match std::fs::read_to_string(path()) {
-        Ok(text) => serde_json::from_str(&text).unwrap_or_default(),
+        Ok(text) => match serde_json::from_str(&text) {
+            Ok(cfg) => cfg,
+            Err(e) => {
+                // Run on the defaults, but say so (see main.rs) and keep a copy
+                // of the file, so a typo doesn't quietly cost the user their
+                // pins and combo. The file itself is left as it is.
+                let _ = std::fs::copy(path(), dir().join("config.broken.json"));
+                crate::log::line(&format!("config.json unreadable: {e}"));
+                let _ = LOAD_ERROR.set(format!("Line {}: {}", e.line(), short(&e)));
+                Config::default()
+            }
+        },
         Err(_) => {
             let cfg = Config::default();
             let _ = save(&cfg);
@@ -118,4 +136,13 @@ pub fn save(cfg: &Config) -> std::io::Result<()> {
     std::fs::create_dir_all(dir())?;
     let text = serde_json::to_string_pretty(cfg).unwrap_or_default();
     std::fs::write(path(), text)
+}
+
+/// serde's message without the trailing "at line X column Y" we show already.
+fn short(e: &serde_json::Error) -> String {
+    let msg = e.to_string();
+    match msg.rfind(" at line ") {
+        Some(i) => msg[..i].chars().take(60).collect(),
+        None => msg.chars().take(60).collect(),
+    }
 }

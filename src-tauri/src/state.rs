@@ -82,6 +82,9 @@ pub fn set_mode(m: Mode) {
         // Leaving a cursor mode for focus navigation: park the cursor so it
         // doesn't hang over the menu (the Discord panel shows it otherwise).
         let was_pointer = matches!(Mode::from_u8(old), Mode::Pointer | Mode::Mouse);
+        if was_pointer && !m.uses_pointer() {
+            crate::win::inject::release_mouse_buttons();
+        }
         if was_pointer && matches!(m, Mode::Menu | Mode::Hidden | Mode::Media) {
             crate::win::inject::park_cursor();
         }

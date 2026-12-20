@@ -390,6 +390,8 @@ pub fn mode_toast(title: &str, body: &str) {
     show_toast(title, body, 2500, true);
 }
 
+static TOAST_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
 fn show_toast(title: &str, body: &str, ms: u64, small: bool) {
     let Some(app) = state::app().cloned() else { return };
     let q = format!("toast.html?t={}&b={}{}", enc(title), enc(body), if small { "&s=1" } else { "" });
@@ -399,10 +401,16 @@ fn show_toast(title: &str, body: &str, ms: u64, small: bool) {
     // so doing it there (or in a sync command) hangs the app.
     drop(app);
     std::thread::spawn(move || {
-        if let Some(old) = a.get_webview_window("toast") {
-            let _ = old.close();
+        // Each pop-up gets its own window name. Windows closes the old one a
+        // moment later, and Tauri refuses a new window under a name still in
+        // use, so reusing "toast" dropped any pop-up that came while one showed.
+        for (label, old) in a.webview_windows() {
+            if label.starts_with("toast") {
+                let _ = old.close();
+            }
         }
-        let built = WebviewWindowBuilder::new(&a, "toast", WebviewUrl::App(q.into()))
+        let label = format!("toast-{}", TOAST_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed));
+        let built = WebviewWindowBuilder::new(&a, label, WebviewUrl::App(q.into()))
             .title("Steam Potato")
             .decorations(false)
             .always_on_top(true)
@@ -414,6 +422,9 @@ fn show_toast(title: &str, body: &str, ms: u64, small: bool) {
             .inner_size(tw, th)
             .visible(false)
             .build();
+        if let Err(e) = &built {
+            crate::log::line(&format!("toast: couldn't open: {e}"));
+        }
         if let Ok(w) = built {
             if let Ok(Some(mon)) = w.primary_monitor() {
                 let scale = mon.scale_factor();

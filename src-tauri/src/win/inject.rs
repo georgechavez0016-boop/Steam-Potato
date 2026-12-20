@@ -100,7 +100,16 @@ pub fn mouse_wheel(amount: i32) {
     send(&[mouse(MOUSEEVENTF_WHEEL, 0, 0, amount)]);
 }
 
+/// Mouse buttons we have pressed and not yet let go: bit 0 left, bit 1 right.
+static HELD: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+
 pub fn mouse_button(left: bool, down: bool) {
+    let bit = if left { 1 } else { 2 };
+    if down {
+        HELD.fetch_or(bit, std::sync::atomic::Ordering::Relaxed);
+    } else {
+        HELD.fetch_and(!bit, std::sync::atomic::Ordering::Relaxed);
+    }
     let f = match (left, down) {
         (true, true) => MOUSEEVENTF_LEFTDOWN,
         (true, false) => MOUSEEVENTF_LEFTUP,
@@ -108,6 +117,19 @@ pub fn mouse_button(left: bool, down: bool) {
         (false, false) => MOUSEEVENTF_RIGHTUP,
     };
     send(&[mouse(f, 0, 0, 0)]);
+}
+
+/// Let go of any mouse button we are still holding. Called when the pad
+/// stops driving the cursor, so a button held down as the mode changed
+/// (A, then B for the menu) doesn't stay pressed in Windows.
+pub fn release_mouse_buttons() {
+    let held = HELD.swap(0, std::sync::atomic::Ordering::Relaxed);
+    if held & 1 != 0 {
+        send(&[mouse(MOUSEEVENTF_LEFTUP, 0, 0, 0)]);
+    }
+    if held & 2 != 0 {
+        send(&[mouse(MOUSEEVENTF_RIGHTUP, 0, 0, 0)]);
+    }
 }
 
 /// Move the cursor out of the way (bottom-right corner of the main screen),

@@ -218,6 +218,8 @@ unsafe fn run() {
                 for (i, (_, id)) in ids.iter().enumerate() {
                     if let Some(p) = pads.get_mut(id) {
                         p.info.player = i as u32 + 1;
+                        // Keep the pad's player light in step with the number on screen.
+                        SDL_SetGamepadPlayerIndex(p.ptr, i as i32);
                     }
                 }
                 next_player = pads.len() as u32 + 1;

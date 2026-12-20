@@ -70,7 +70,7 @@ async fn hide_menu(resume: bool) {
 async fn now_playing_close(force: bool) -> bool {
     let Some(np) = state::now_playing() else { return false };
     let ok = if force {
-        wins::kill(np.pid)
+        wins::kill_checked(np.pid, np.hwnd, &np.exe)
     } else {
         wins::close(wins::hwnd(np.hwnd));
         true
@@ -129,8 +129,8 @@ async fn minimize_window(hwnd: isize) {
 }
 
 #[tauri::command]
-async fn kill_window(pid: u32) -> bool {
-    let ok = wins::kill(pid);
+async fn kill_window(pid: u32, hwnd: isize, exe: String) -> bool {
+    let ok = wins::kill_checked(pid, hwnd, &exe);
     if state::now_playing().map(|n| n.pid == pid).unwrap_or(false) {
         state::set_now_playing(None);
     }
@@ -348,6 +348,9 @@ fn main() {
                 std::thread::sleep(std::time::Duration::from_millis(if startup { 1500 } else { 200 }));
                 if !state::big_picture() {
                     actions::show_menu();
+                }
+                if let Some(why) = config::load_error() {
+                    actions::toast("Settings file has a mistake", &format!("Using default settings. {why}"));
                 }
             });
             Ok(())

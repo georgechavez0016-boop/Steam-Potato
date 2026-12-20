@@ -318,7 +318,7 @@ async function refreshWindows() {
     const ic = el("span", { class: "icon", style: `background:${w.tint || "#1F2733"}` });
     if (w.icon) ic.append(el("img", { src: w.icon, alt: "" }));
     const exe = (w.exe || "").split(/[\\/]/).pop().replace(/\.exe$/i, "");
-    const row = el("button", { class: "win-row f", "data-act": "win", "data-hwnd": String(w.hwnd), "data-pid": String(w.pid), "data-hold-y": "2000" },
+    const row = el("button", { class: "win-row f", "data-act": "win", "data-hwnd": String(w.hwnd), "data-pid": String(w.pid), "data-exe": w.exe || "", "data-hold-y": "2000" },
       ic, el("div", {}, el("div", { class: "t" }, w.title), el("div", { class: "s" }, exe)));
     row.addEventListener("focusin-pad", () => { $("#win-name").textContent = w.title; });
     return row;
@@ -567,8 +567,8 @@ function onHold({ b, ms }) {
     ui.holdFired = true;
     holdProgress(n, 0);
     if (n.dataset.act === "restart" || n.dataset.act === "shutdown") invoke("power_action", { action: n.dataset.act });
-    else if (n.dataset.act === "np-force") invoke("now_playing_close", { force: true }).then(() => note("Force closed"));
-    else if (n.classList.contains("win-row")) invoke("kill_window", { pid: Number(n.dataset.pid) }).then(() => { note("Force closed"); setTimeout(refreshWindows, 400); });
+    else if (n.dataset.act === "np-force") invoke("now_playing_close", { force: true }).then((ok) => note(ok ? "Force closed" : "Couldn't force close it"));
+    else if (n.classList.contains("win-row")) invoke("kill_window", { pid: Number(n.dataset.pid), hwnd: Number(n.dataset.hwnd), exe: n.dataset.exe || "" }).then((ok) => { note(ok ? "Force closed" : "Couldn't force close it"); setTimeout(refreshWindows, 400); });
   }
 }
 function onPadUp({ b, ms }) {

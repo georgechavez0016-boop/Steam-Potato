@@ -260,6 +260,20 @@ pub fn kill(pid: u32) -> bool {
     }
 }
 
+/// Force-close the process behind a window we listed earlier, but only if it
+/// is still that program: the window still belongs to `pid`, or (for a game
+/// whose window is already gone) `pid` still runs `exe`. Windows reuses
+/// process numbers, so a bare number could by now be some other program.
+pub fn kill_checked(pid: u32, h: isize, exe: &str) -> bool {
+    let window_matches = is_alive(h) && unsafe { pid_of(hwnd(h)) } == pid;
+    let exe_matches = !exe.is_empty() && exe_of(pid).eq_ignore_ascii_case(exe);
+    if !window_matches && !exe_matches {
+        crate::log::line(&format!("kill: pid {pid} is no longer that program, left alone"));
+        return false;
+    }
+    kill(pid)
+}
+
 /// Seconds since the process started, or 0 if unknown.
 pub fn started_secs_ago(pid: u32) -> u64 {
     unsafe {
