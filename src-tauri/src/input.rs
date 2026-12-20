@@ -150,6 +150,8 @@ struct Ctl {
     last_power: Instant,
     last_hold_emit: Instant,
     scroll_acc: f32,
+    /// Sideways scroll from the right stick, for rows of shows.
+    hscroll_acc: f32,
     move_acc: (f32, f32),
     /// Kind of the pad that last pressed a button, for the on-screen glyphs.
     last_kind: String,
@@ -178,6 +180,7 @@ unsafe fn run() {
         last_power: Instant::now(),
         last_hold_emit: Instant::now(),
         scroll_acc: 0.0,
+        hscroll_acc: 0.0,
         move_acc: (0.0, 0.0),
         last_kind: String::new(),
     };
@@ -401,6 +404,7 @@ impl Ctl {
         if !pass.mode.uses_pointer() {
             self.move_acc = (0.0, 0.0);
             self.scroll_acc = 0.0;
+            self.hscroll_acc = 0.0;
             return;
         }
         let speed = pass.cfg.mouse_speed;
@@ -414,6 +418,8 @@ impl Ctl {
             if let Some((x, y, scale)) = stick(p, 2, 3) {
                 if y.abs() > x.abs() {
                     self.scroll_acc -= y * scale * 9.0;
+                } else {
+                    self.hscroll_acc += x * scale * 9.0;
                 }
             }
         }
@@ -427,6 +433,11 @@ impl Ctl {
             let w = (self.scroll_acc / 12.0).trunc() as i32;
             inject::mouse_wheel(w * 12);
             self.scroll_acc -= (w * 12) as f32;
+        }
+        if self.hscroll_acc.abs() >= 12.0 {
+            let w = (self.hscroll_acc / 12.0).trunc() as i32;
+            inject::mouse_hwheel(w * 12);
+            self.hscroll_acc -= (w * 12) as f32;
         }
     }
 
