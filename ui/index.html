@@ -93,6 +93,7 @@
       <button class="dock-btn f" data-act="keyboard"><span class="circle" data-icon="keyboard"></span><span class="dock-label">Keyboard</span></button>
       <button class="dock-btn f" data-act="volume" id="dock-volume"><span class="circle"><svg class="ring" width="96" height="96" viewBox="0 0 96 96" aria-hidden="true"><circle id="vol-ring" cx="48" cy="48" r="44" fill="none" stroke="#E9EDF2" stroke-width="4" stroke-linecap="round" stroke-dasharray="0 276.5" transform="rotate(-90 48 48)"/></svg><span data-icon="volume"></span></span><span class="dock-label" id="vol-label">Volume</span></button>
       <button class="dock-btn f" data-act="output" id="dock-output"><span class="circle" data-icon="headphones"></span><span class="dock-label" id="out-label">Sound output</span></button>
+      <button class="dock-btn f" data-act="display" id="dock-display"><span class="circle" data-icon="display"></span><span class="dock-label" id="disp-label">Display</span></button>
       <button class="dock-btn f" data-act="pair"><span class="circle" data-icon="bluetooth"></span><span class="dock-label">Pair</span></button>
       <button class="dock-btn f" data-act="power" id="dock-power"><span class="circle" data-icon="power"></span><span class="dock-label">Power</span></button>
     </nav>
@@ -109,6 +110,26 @@
   <div class="popover" id="pop-output" role="dialog" aria-label="Sound output">
     <h2>Play sound on</h2>
     <div id="out-list"></div>
+  </div>
+  <div class="popover" id="pop-display" role="dialog" aria-label="Display">
+    <h2>Main display</h2>
+    <div id="disp-main"></div>
+    <div id="disp-hdr"></div>
+    <h2 class="gap">Use screens</h2>
+    <div id="disp-modes"></div>
+    <div class="hint">Every change asks you to keep it, and goes back by itself after 15 s</div>
+  </div>
+  <div id="disp-confirm" role="alertdialog" aria-label="Keep this display layout?">
+    <div class="confirm-card">
+      <div class="confirm-title" id="disp-q">Keep this layout?</div>
+      <div class="confirm-body">Going back in <b id="disp-secs">15 s</b> if you don't answer.</div>
+      <div class="confirm-track"><div class="confirm-fill" id="disp-fill"></div></div>
+      <div class="confirm-row">
+        <button class="pill primary f" data-act="disp-keep">Keep</button>
+        <button class="pill f" data-act="disp-revert">Go back</button>
+      </div>
+      <div class="hint">A Keep · B Go back</div>
+    </div>
   </div>
   <div class="popover" id="pop-power" role="dialog" aria-label="Power">
     <button class="menu-item f" data-act="sleep">Sleep<small>Saves your game and apps</small></button>

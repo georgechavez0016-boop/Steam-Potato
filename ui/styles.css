@@ -203,3 +203,18 @@ body.pointer .pointer-hint { display: block; }
 @keyframes twinkle { from { opacity: .25; } to { opacity: .9; } }
 body.asleep #scene * { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { #scene .stars circle { animation: none; opacity: .6; } }
+
+/* ---------- Display: popover and the keep-or-go-back check ---------- */
+#pop-display { max-width: 640px; }
+#pop-display h2.gap { margin-top: 14px; }
+#disp-label { max-width: 200px; }
+#disp-confirm { position: fixed; inset: 0; background: rgba(5, 8, 14, .72); z-index: 40; display: none; align-items: center; justify-content: center; }
+#disp-confirm.open { display: flex; }
+.confirm-card { background: var(--panel-2); border: 2px solid var(--border); border-radius: 28px; padding: 34px 36px; min-width: 760px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 24px 60px rgba(0,0,0,.5); }
+.confirm-title { font-family: var(--display); font-size: 40px; font-weight: 600; }
+.confirm-body { font-size: 24px; color: var(--text-2); }
+.confirm-body b { color: var(--text); }
+.confirm-track { height: 8px; border-radius: 4px; background: var(--track); margin: 10px 0 8px; }
+.confirm-fill { height: 100%; border-radius: 4px; background: var(--focus); width: 100%; }
+.confirm-row { display: flex; gap: 16px; }
+.confirm-card .hint { font-size: 22px; color: var(--text-3); }
