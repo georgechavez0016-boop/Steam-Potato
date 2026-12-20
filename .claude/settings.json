@@ -1,0 +1,10 @@
+{
+  "extraKnownMarketplaces": {
+    "better-code": {
+      "source": { "source": "github", "repo": "hculap/better-code" }
+    }
+  },
+  "enabledPlugins": {
+    "code-standards@better-code": true
+  }
+}
