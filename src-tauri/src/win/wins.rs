@@ -168,10 +168,16 @@ pub fn focus(h: HWND) -> bool {
 /// the foreground thread's input state, raise the window topmost for a moment,
 /// and take focus. True once the window is in front.
 pub fn force_focus(h: HWND) -> bool {
-    if focus(h) {
-        return true;
-    }
+    // Go straight to the strong route: trying the gentle one first and
+    // waiting on it left keyboard focus 0.5 to 2.7 s behind the picture.
     unsafe {
+        let alt = |up: bool| INPUT {
+            r#type: INPUT_KEYBOARD,
+            Anonymous: INPUT_0 {
+                ki: KEYBDINPUT { wVk: VK_MENU, wScan: 0, dwFlags: if up { KEYEVENTF_KEYUP } else { KEYBD_EVENT_FLAGS(0) }, time: 0, dwExtraInfo: 0 },
+            },
+        };
+        SendInput(&[alt(false), alt(true)], std::mem::size_of::<INPUT>() as i32);
         let fg = GetForegroundWindow();
         let fg_thread = GetWindowThreadProcessId(fg, None);
         let me = GetCurrentThreadId();
@@ -192,8 +198,9 @@ pub fn force_focus(h: HWND) -> bool {
             }
             std::thread::sleep(std::time::Duration::from_millis(40));
         }
-        false
     }
+    // Last try, the gentle route.
+    focus(h)
 }
 
 pub fn is_visible(h: HWND) -> bool {

@@ -67,6 +67,13 @@ pub fn show_menu() {
         crate::log::line(&format!("show_menu: in front={front} (foreground now: {fg})"));
         SHOWING.store(false, std::sync::atomic::Ordering::Relaxed);
         if front {
+            // Now that the window is in front, hand keyboard focus to the page.
+            if let Some(win) = main_window() {
+                let w = win.clone();
+                let _ = win.run_on_main_thread(move || {
+                    let _ = w.set_focus();
+                });
+            }
             state::set_mode(Mode::Menu);
             state::emit_main("shown", serde_json::json!({}));
         } else {
