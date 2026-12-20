@@ -4,14 +4,19 @@
 <meta charset="utf-8">
 <title>Steam Potato</title>
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="motion.css">
 </head>
-<body>
+<!-- Animation picks (motion.css): tabs glide|fade-up|crossfade, show rise|hills|fade|none,
+     pop grow|rise|none, focus glide|lift|pulse, logo-start puff|butter|reveal|none,
+     logo-idle drift|glint|puff|none. -->
+<body class="pre-enter" data-anim-tabs="glide" data-anim-show="rise" data-anim-pop="grow" data-anim-focus="glide" data-anim-logo-start="puff" data-anim-logo-idle="puff">
 <!-- Couch hills: a backdrop whose sky follows the time of day. Drawn by app.js. -->
 <div id="scene" aria-hidden="true"></div>
 <div id="stage">
 
   <header>
-    <div class="brand"><img class="brand-mark" src="logo.svg" alt="">Steam Potato</div>
+    <!-- The logo is inline so its steam and butter can animate (motion.css). -->
+    <div class="brand"><svg class="brand-mark" viewBox="0 0 128 128" aria-hidden="true"><g class="wisps" fill="none" stroke="#E9EDF2" stroke-width="4.5" stroke-linecap="round" opacity=".95"><path class="w1" d="M48 30c-4-5 4-8 0-13s3-7 0-11"/><path class="w2" d="M64 26c-4-5 4-8 0-13s3-7 0-11"/><path class="w3" d="M80 30c-4-5 4-8 0-13s3-7 0-11"/></g><g class="spud"><path d="M8 74c0-22 21-37 54-39 35-2 58 11 58 33 1 25-20 42-55 43C29 112 8 99 8 74z" fill="#B5733F"/><path d="M10 84c5 16 25 25 52 25 29 0 50-10 57-28-2 20-22 33-56 34C31 116 12 104 10 84z" fill="#8A5129"/><ellipse cx="28" cy="58" rx="12" ry="5" fill="#D49563" opacity=".7" transform="rotate(-18 28 58)"/><ellipse cx="22" cy="66" rx="2.2" ry="1.4" fill="#3B2414" opacity=".45"/><ellipse cx="30" cy="96" rx="1.8" ry="1.2" fill="#3B2414" opacity=".45"/><ellipse cx="58" cy="100" rx="2" ry="1.3" fill="#3B2414" opacity=".45"/><ellipse cx="104" cy="64" rx="2" ry="1.3" fill="#3B2414" opacity=".45"/><ellipse cx="112" cy="84" rx="1.6" ry="1.1" fill="#3B2414" opacity=".45"/><ellipse cx="76" cy="104" rx="1.7" ry="1.1" fill="#3B2414" opacity=".45"/><ellipse cx="18" cy="84" rx="1.5" ry="1" fill="#3B2414" opacity=".45"/><path d="M30 50c10-11 58-13 70-1-12 10-58 12-70 1z" fill="#F7E7B4"/><path d="M36 52c12 5 46 4 58-2-8 8-48 9-58 2z" fill="#EBCF86"/><path d="M30 50c10-11 58-13 70-1" fill="none" stroke="#8A5129" stroke-width="3" stroke-linecap="round"/><path d="M30 50c12 11 58 10 70-1" fill="none" stroke="#3B2414" stroke-width="2.4" stroke-linecap="round" opacity=".7"/><g class="butter"><g transform="rotate(-8 65 46)"><rect x="56" y="38" width="18" height="13" rx="3" fill="#F2B544"/><rect x="56" y="38" width="18" height="5" rx="2.5" fill="#FFE08A"/><clipPath id="butter-clip"><rect x="56" y="38" width="18" height="13" rx="3"/></clipPath><g clip-path="url(#butter-clip)"><rect class="glint" x="52" y="34" width="5" height="22" fill="#fff"/></g></g><path d="M58 51c-1 4 2 6 4 3" fill="#F2B544"/></g><path d="M29 72h8v9h9v8h-9v9h-8v-9h-9v-8h9z" fill="#3B2414"/><path d="M30 73h6v4h-6z" fill="#fff" opacity=".12"/><circle cx="96" cy="74" r="5" fill="#3B2414"/><circle cx="94.6" cy="72.4" r="1.6" fill="#fff" opacity=".18"/><circle cx="106" cy="84" r="5" fill="#3B2414"/><circle cx="104.6" cy="82.4" r="1.6" fill="#fff" opacity=".18"/><circle cx="96" cy="94" r="5" fill="#3B2414"/><circle cx="94.6" cy="92.4" r="1.6" fill="#fff" opacity=".18"/><circle cx="86" cy="84" r="5" fill="#3B2414"/><circle cx="84.6" cy="82.4" r="1.6" fill="#fff" opacity=".18"/></g></svg>Steam Potato</div>
     <nav class="places" aria-label="Places">
       <span class="kbd" style="margin-right:16px">LB</span>
       <span class="place current" data-tab="home">Home</span>
@@ -19,6 +24,7 @@
       <span class="place" data-tab="discord">Discord</span>
       <span class="place" data-tab="watch">Watch</span>
       <span class="kbd" style="margin-left:16px">RB</span>
+      <span class="uline" aria-hidden="true"></span>
     </nav>
     <div class="status" id="status" aria-label="Controllers"></div>
   </header>
@@ -141,9 +147,12 @@
     <div class="press">Press any button</div>
   </section>
 
+  <span id="focus-ring" aria-hidden="true"></span>
+  <div id="splash" aria-hidden="true"><svg class="splash-logo" viewBox="0 0 128 128" aria-hidden="true"><g class="wisps" fill="none" stroke="#E9EDF2" stroke-width="4.5" stroke-linecap="round" opacity=".95"><path class="w1" d="M48 30c-4-5 4-8 0-13s3-7 0-11"/><path class="w2" d="M64 26c-4-5 4-8 0-13s3-7 0-11"/><path class="w3" d="M80 30c-4-5 4-8 0-13s3-7 0-11"/></g><g class="spud"><path d="M8 74c0-22 21-37 54-39 35-2 58 11 58 33 1 25-20 42-55 43C29 112 8 99 8 74z" fill="#B5733F"/><path d="M10 84c5 16 25 25 52 25 29 0 50-10 57-28-2 20-22 33-56 34C31 116 12 104 10 84z" fill="#8A5129"/><ellipse cx="28" cy="58" rx="12" ry="5" fill="#D49563" opacity=".7" transform="rotate(-18 28 58)"/><ellipse cx="22" cy="66" rx="2.2" ry="1.4" fill="#3B2414" opacity=".45"/><ellipse cx="30" cy="96" rx="1.8" ry="1.2" fill="#3B2414" opacity=".45"/><ellipse cx="58" cy="100" rx="2" ry="1.3" fill="#3B2414" opacity=".45"/><ellipse cx="104" cy="64" rx="2" ry="1.3" fill="#3B2414" opacity=".45"/><ellipse cx="112" cy="84" rx="1.6" ry="1.1" fill="#3B2414" opacity=".45"/><ellipse cx="76" cy="104" rx="1.7" ry="1.1" fill="#3B2414" opacity=".45"/><ellipse cx="18" cy="84" rx="1.5" ry="1" fill="#3B2414" opacity=".45"/><path d="M30 50c10-11 58-13 70-1-12 10-58 12-70 1z" fill="#F7E7B4"/><path d="M36 52c12 5 46 4 58-2-8 8-48 9-58 2z" fill="#EBCF86"/><path d="M30 50c10-11 58-13 70-1" fill="none" stroke="#8A5129" stroke-width="3" stroke-linecap="round"/><path d="M30 50c12 11 58 10 70-1" fill="none" stroke="#3B2414" stroke-width="2.4" stroke-linecap="round" opacity=".7"/><g class="butter"><g transform="rotate(-8 65 46)"><rect x="56" y="38" width="18" height="13" rx="3" fill="#F2B544"/><rect x="56" y="38" width="18" height="5" rx="2.5" fill="#FFE08A"/></g><path d="M58 51c-1 4 2 6 4 3" fill="#F2B544"/></g><path d="M29 72h8v9h9v8h-9v9h-8v-9h-9v-8h9z" fill="#3B2414"/><path d="M30 73h6v4h-6z" fill="#fff" opacity=".12"/><circle cx="96" cy="74" r="5" fill="#3B2414"/><circle cx="94.6" cy="72.4" r="1.6" fill="#fff" opacity=".18"/><circle cx="106" cy="84" r="5" fill="#3B2414"/><circle cx="104.6" cy="82.4" r="1.6" fill="#fff" opacity=".18"/><circle cx="96" cy="94" r="5" fill="#3B2414"/><circle cx="94.6" cy="92.4" r="1.6" fill="#fff" opacity=".18"/><circle cx="86" cy="84" r="5" fill="#3B2414"/><circle cx="84.6" cy="82.4" r="1.6" fill="#fff" opacity=".18"/></g></svg><div class="wm-mask"><div class="wordmark">Steam Potato</div></div></div>
   <div class="pointer-hint">Pointer on · <b>A</b> click · <b>X</b> right-click · <b>Y</b> keyboard · <b>B</b> back to quick controls</div>
   <div id="note" role="status"></div>
 </div>
+<script src="motion.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
