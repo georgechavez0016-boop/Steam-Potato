@@ -435,15 +435,36 @@ pub fn osk_key(name: &str) {
 /// The Edge window showing YouTube's TV layout, so Back can close it.
 static EDGE_YOUTUBE: std::sync::atomic::AtomicIsize = std::sync::atomic::AtomicIsize::new(0);
 
-/// YouTube's TV layout in Edge app mode, so the user's Edge extensions (uBlock
-/// Origin) run (George's pick, 20 Dec). The pad sends TV keys (Media mode).
-/// Edge ignores --user-agent when it's already running, and then YouTube shows
-/// its normal site instead. If Edge can't be started, the built-in TV view opens.
+/// YouTube's TV layout in Edge app mode, so Edge extensions (uBlock Origin)
+/// run (George's pick, 20 Dec). The pad sends TV keys (Media mode).
+/// It uses an Edge profile of its own: Edge ignores --user-agent when the
+/// browser is already running, and YouTube then sends the normal site, which
+/// the d-pad can't drive. A separate profile is a separate Edge, so the TV
+/// user agent always applies. Extensions are added to that profile once; the
+/// first time, it opens on uBlock Origin's add-ons page instead.
+/// If Edge can't be started, the built-in TV view opens.
 pub fn open_youtube() {
     hide_discord();
+    let local = std::env::var("LOCALAPPDATA").unwrap_or_default();
+    let profile = std::path::Path::new(&local).join("SteamedPotato").join("EdgeTV");
+    let first_time = !profile.join("Default").join("Extensions").exists();
+    if first_time {
+        crate::log::line("youtube: first run of the TV Edge profile, opening uBlock Origin's page");
+        hide_menu(false);
+        let args = format!(
+            "--user-data-dir=\"{}\" --no-first-run https://microsoftedge.microsoft.com/addons/detail/ublock-origin/odfafepnkmbhccpbejgmiehpchacaeak",
+            profile.display()
+        );
+        if crate::win::apps::shell_open("msedge", &args) {
+            state::set_mode(Mode::Mouse);
+            toast("Add uBlock Origin once", "Press Get, then open YouTube again. B brings the menu back.");
+            return;
+        }
+    }
     hide_menu(false);
     let args = format!(
-        "--app=https://www.youtube.com/tv --start-fullscreen \"--user-agent={TV_USER_AGENT}\""
+        "--user-data-dir=\"{}\" --no-first-run --app=https://www.youtube.com/tv --start-fullscreen \"--user-agent={TV_USER_AGENT}\"",
+        profile.display()
     );
     if !crate::win::apps::shell_open("msedge", &args) {
         crate::log::line("youtube: Edge didn't start, using the built-in TV view");
