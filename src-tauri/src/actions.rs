@@ -552,12 +552,13 @@ fn focus_discord_box(when: &'static str) {
             return;
         };
         let focused = wv.set_focus().is_ok();
-        // Discord's message box is a rich-text editor marked role=textbox.
+        // Discord's message box is a rich-text editor marked role=textbox. The log only
+        // says the script ran: on Discord home (/channels/@me) there is no box to focus.
         let js = wv.eval(
             "(document.querySelector('[role=textbox][data-slate-editor]') || document.querySelector('[role=textbox]'))?.focus()",
         );
         let fg = wins::foreground().map(|w| w.title).unwrap_or_default();
-        crate::log::line(&format!("discord_type {when}: panel focus={focused} box focus sent={} foreground='{fg}'", js.is_ok()));
+        crate::log::line(&format!("discord_type {when}: panel focus={focused} box focus script ran={} foreground='{fg}'", js.is_ok()));
     });
 }
 
