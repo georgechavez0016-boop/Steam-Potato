@@ -97,13 +97,19 @@ pub fn hide_menu(resume: bool) {
         });
     }
     state::set_mode(Mode::Hidden);
+    *HIDDEN_AT.lock().unwrap() = Some(std::time::Instant::now());
     // Make sure it really went: if the window is still up a moment later,
-    // hide it straight through Win32.
+    // hide it straight through Win32. (Right after leaving the Discord tab,
+    // hiding Discord's panel can hand focus back and undo the hide.)
     std::thread::spawn(|| {
-        std::thread::sleep(Duration::from_millis(150));
-        if matches!(state::mode(), Mode::Hidden | Mode::Mouse) {
+        for wait in [150, 550, 1300] {
+            std::thread::sleep(Duration::from_millis(wait));
+            if !matches!(state::mode(), Mode::Hidden | Mode::Mouse) {
+                return;
+            }
             if let Some(h) = main_hwnd() {
                 if wins::is_visible(h) {
+                    crate::log::line(&format!("hide_menu: still visible after {wait} ms, forcing"));
                     wins::force_hide(h);
                 }
             }
@@ -119,6 +125,14 @@ pub fn hide_menu(resume: bool) {
             }
         }
     }
+}
+
+/// When the menu was last hidden. Focus that arrives just after a hide is
+/// left over from it (Discord's panel going away), not the user coming back.
+static HIDDEN_AT: std::sync::Mutex<Option<std::time::Instant>> = std::sync::Mutex::new(None);
+
+pub fn just_hidden() -> bool {
+    HIDDEN_AT.lock().unwrap().is_some_and(|t| t.elapsed() < Duration::from_secs(2))
 }
 
 /// A show is under way: the watchdog leaves the window alone meanwhile.
@@ -160,7 +174,7 @@ fn check_mode_matches_window(stale: &mut u8) {
         *stale = 0;
         return;
     }
-    if wins::is_front(h) {
+    if wins::is_front(h) && !just_hidden() {
         crate::memory::menu_asleep(false);
         state::set_mode(Mode::Menu);
         state::emit_main("shown", serde_json::json!({}));

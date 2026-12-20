@@ -201,7 +201,7 @@ body.pointer .pointer-hint { display: block; }
 #scene .stars circle:nth-child(3n) { animation-delay: -2s; }
 #scene .stars circle:nth-child(3n+1) { animation-delay: -4s; }
 @keyframes twinkle { from { opacity: .25; } to { opacity: .9; } }
-body.asleep #scene * { animation-play-state: paused; }
+body.asleep #scene *, body.calm #scene *, body.asleep .brand-mark *, body.calm .brand-mark * { animation-play-state: paused !important; }
 @media (prefers-reduced-motion: reduce) { #scene .stars circle { animation: none; opacity: .6; } }
 
 /* ---------- Display: popover and the keep-or-go-back check ---------- */

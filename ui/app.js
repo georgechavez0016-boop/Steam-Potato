@@ -269,6 +269,9 @@ function tick() {
   $("#time").textContent = time; $("#date").textContent = date;
   $("#amb-time").textContent = time; $("#amb-date").textContent = date;
   renderScene(now);
+  // After 20 s without input, stop the decorative loops (twinkling stars,
+  // logo steam): on a big screen they keep the GPU redrawing all the time.
+  document.body.classList.toggle("calm", Date.now() - ui.idleSince > 20000);
   // Ambient mode after a quiet spell on Home.
   if (ui.ambientMinutes > 0 && ui.mode === "menu" && ui.tab === "home" && !ui.layer &&
       Date.now() - ui.idleSince > ui.ambientMinutes * 60000) startAmbient();
@@ -583,6 +586,7 @@ function onPadUp({ b, ms }) {
 // ---------- Controller input ----------
 function onPad({ b }) {
   ui.idleSince = Date.now();
+  document.body.classList.remove("calm");
   // While the on-screen keyboard is open, the controller belongs to it.
   if (ui.mode === "keyboard") return;
   if (ui.layer === "ambient") { stopAmbient(); return; }

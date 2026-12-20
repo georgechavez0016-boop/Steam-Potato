@@ -319,10 +319,10 @@ fn main() {
             state::init(app.handle().clone());
 
             // Open at sign-in, as George asked. Users can turn it off in Windows' Startup apps.
+            // Re-register every start so the entry points at this copy of the exe
+            // (a newer preview unzipped elsewhere used to keep starting the old one).
             let auto = app.autolaunch();
-            if !auto.is_enabled().unwrap_or(true) {
-                let _ = auto.enable();
-            }
+            let _ = auto.enable();
 
             let open = MenuItem::with_id(app, "open", "Open menu", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit Steam Potato", true, None::<&str>)?;
@@ -363,6 +363,9 @@ fn main() {
             // The menu came back by Alt+Tab, the taskbar or a click: the
             // controller should drive it, same as after Back + Start.
             if let tauri::WindowEvent::Focused(true) = event {
+                if actions::just_hidden() {
+                    return;
+                }
                 if window.label() == "main" {
                     memory::menu_asleep(false);
                 }

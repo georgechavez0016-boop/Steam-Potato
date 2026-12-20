@@ -105,7 +105,7 @@ body[data-anim-logo-idle="puff"].entering .brand-mark .wisps path { animation: w
 body[data-anim-logo-idle="puff"].entering .brand-mark .w2 { animation-delay: 100ms; }
 body[data-anim-logo-idle="puff"].entering .brand-mark .w3 { animation-delay: 200ms; }
 @keyframes wisp-puff { from { opacity: 0; transform: translateY(14px); } }
-body.asleep .brand-mark * { animation-play-state: paused; }
+body.asleep .brand-mark * { animation-play-state: paused !important; }
 
 /* Startup splash: shown the first time the menu comes up, then removed. */
 #splash { position: absolute; inset: 0; z-index: 70; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 28px; background: var(--bg); }
