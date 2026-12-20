@@ -372,51 +372,45 @@ fn typing_to_discord() -> bool {
 /// Text from the on-screen keyboard.
 pub fn osk_type(text: &str) {
     if typing_to_discord() {
-        discord_edit("insertText", text);
+        discord_edit(DiscordEdit::Text(text.to_string()));
     } else {
         inject::type_text(text);
     }
 }
 
 /// Run an editing command in Discord's message box (insertText, delete).
-fn discord_edit(command: &str, text: &str) {
-    let Some(app) = state::app().cloned() else { return };
-    // JSON-encode the text so any character is safe inside the script.
-    let arg = serde_json::to_string(text).unwrap_or_else(|_| "\"\"".into());
-    let js = format!(
-        "(()=>{{const b=document.querySelector('[role=textbox][data-slate-editor]')||document.querySelector('[role=textbox]');\
-         if(!b)return;if(document.activeElement!==b)b.focus();document.execCommand('{command}',false,{arg});}})()"
-    );
-    let a = app.clone();
-    let _ = app.run_on_main_thread(move || {
-        if let Some(wv) = a.get_webview(DISCORD_LABEL) {
-            let _ = wv.eval(&js);
-        }
-    });
-}
+/// What the on-screen keyboard does in Discord's message box.
+enum DiscordEdit { Text(String), Key(&'static str) }
 
-/// Sends the Discord message. A SendInput Enter lands in the keyboard window
-/// and a page-script Enter is ignored by Discord, so focus the message box,
-/// then press a real Enter inside the page through the DevTools protocol (#56).
-fn discord_enter() {
+/// Focuses Discord's message box, then types or presses a key there as real
+/// (trusted) input through WebView2's DevTools protocol (#56).
+fn discord_edit(edit: DiscordEdit) {
     let Some(app) = state::app().cloned() else { return };
     let focus = "(()=>{const b=document.querySelector('[role=textbox][data-slate-editor]')||document.querySelector('[role=textbox]');\
          if(b&&document.activeElement!==b)b.focus();})()";
     let a = app.clone();
     let _ = app.run_on_main_thread(move || {
-        let Some(wv) = a.get_webview(DISCORD_LABEL) else { return };
+        let Some(wv) = a.get_webview(DISCORD_LABEL) else {
+            crate::log::line("discord edit: no Discord panel");
+            return;
+        };
         let _ = wv.eval(focus);
-        crate::win::cdp::press_enter(&wv);
+        match edit {
+            DiscordEdit::Text(t) => crate::win::cdp::insert_text(&wv, &t),
+            DiscordEdit::Key(k) => {
+                crate::log::line(&format!("discord: {k} via devtools"));
+                crate::win::cdp::press(&wv, k);
+            }
+        }
     });
-    crate::log::line("discord: enter sent in page");
 }
 
 pub fn osk_key(name: &str) {
     if typing_to_discord() {
         match name {
-            "backspace" => return discord_edit("delete", ""),
-            "space" => return discord_edit("insertText", " "),
-            "enter" => return discord_enter(),
+            "backspace" => return discord_edit(DiscordEdit::Key("Backspace")),
+            "space" => return discord_edit(DiscordEdit::Text(" ".into())),
+            "enter" => return discord_edit(DiscordEdit::Key("Enter")),
             _ => {}
         }
     }
