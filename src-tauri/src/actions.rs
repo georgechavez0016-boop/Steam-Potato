@@ -30,6 +30,7 @@ pub fn toggle_menu() {
 }
 
 pub fn show_menu() {
+    crate::log::line("show_menu: start");
     // Remember what was in front, for the Now Playing card.
     if let Some(w) = wins::foreground() {
         if !w.title.contains(BIG_PICTURE_TITLE) {
@@ -49,10 +50,15 @@ pub fn show_menu() {
             state::set_now_playing(None);
         }
     }
-    let Some(win) = main_window() else { return };
+    let Some(win) = main_window() else {
+        crate::log::line("show_menu: no menu window");
+        return;
+    };
     let app = state::app().cloned();
+    crate::log::line("show_menu: asking the main thread to show");
     // Window calls must run on the main thread.
     let _ = win.clone().run_on_main_thread(move || {
+        crate::log::line("show_menu: main thread showing");
         let _ = win.show();
         let _ = win.set_fullscreen(true);
         crate::memory::menu_asleep(false);
@@ -65,6 +71,7 @@ pub fn show_menu() {
     SHOWING.store(true, std::sync::atomic::Ordering::Relaxed);
     std::thread::spawn(|| {
         std::thread::sleep(Duration::from_millis(50));
+        crate::log::line("show_menu: bringing to front");
         // If the window was hidden behind the toolkit's back, its show did
         // nothing: show it directly.
         if let Some(h) = main_hwnd().filter(|h| !wins::is_visible(*h)) {
@@ -156,8 +163,48 @@ fn hide_hard(h: windows::Win32::Foundation::HWND) {
     }
 }
 
+/// The menu window's handle. Read once and kept: asking Tauri for it waits
+/// on the main thread, which would stall the caller if that thread is busy.
+static MAIN_HWND: std::sync::OnceLock<isize> = std::sync::OnceLock::new();
+
 fn main_hwnd() -> Option<windows::Win32::Foundation::HWND> {
-    main_window()?.hwnd().ok().map(|h| wins::hwnd(h.0 as isize))
+    if let Some(h) = MAIN_HWND.get() {
+        return Some(wins::hwnd(*h));
+    }
+    let h = main_window()?.hwnd().ok()?.0 as isize;
+    Some(wins::hwnd(*MAIN_HWND.get_or_init(|| h)))
+}
+
+/// When the main (window) thread last ran a task, for the heartbeat.
+static MAIN_BEAT: std::sync::Mutex<Option<std::time::Instant>> = std::sync::Mutex::new(None);
+
+/// Log when the main thread stops answering: every window change goes
+/// through it, so if it hangs the menu can neither hide nor show.
+pub fn main_thread_heartbeat() {
+    let _ = main_hwnd(); // cache the handle while the main thread is fresh
+    std::thread::spawn(|| {
+        let mut stuck_logged = false;
+        loop {
+            if let Some(app) = state::app() {
+                let _ = app.run_on_main_thread(|| {
+                    *MAIN_BEAT.lock().unwrap() = Some(std::time::Instant::now());
+                });
+            }
+            std::thread::sleep(Duration::from_millis(1000));
+            let age = MAIN_BEAT.lock().unwrap().map(|t| t.elapsed());
+            match age {
+                Some(a) if a > Duration::from_secs(3) && !stuck_logged => {
+                    crate::log::line(&format!("main thread not answering for {:.1} s", a.as_secs_f32()));
+                    stuck_logged = true;
+                }
+                Some(a) if a <= Duration::from_secs(3) && stuck_logged => {
+                    crate::log::line("main thread answering again");
+                    stuck_logged = false;
+                }
+                _ => {}
+            }
+        }
+    });
 }
 
 /// Windows tab: hide the menu for real, then bring the picked window to the

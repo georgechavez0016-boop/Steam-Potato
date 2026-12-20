@@ -373,6 +373,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     apps::warm_up();
     input::spawn();
     actions::watch_big_picture();
+    actions::main_thread_heartbeat();
     open_at_start(std::env::args().any(|a| a == "--startup"));
     Ok(())
 }

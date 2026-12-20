@@ -231,14 +231,16 @@ pub fn is_front(h: HWND) -> bool {
 /// Show a window straight through Win32. The toolkit skips a show when it
 /// believes the window is already visible, which is wrong after force_hide.
 pub fn force_show(h: HWND) {
+    // Async: posts the change instead of waiting on the window's own thread,
+    // so a busy main thread can't stall the caller.
     unsafe {
-        let _ = ShowWindow(h, SW_SHOW);
+        let _ = ShowWindowAsync(h, SW_SHOW);
     }
 }
 
 pub fn force_hide(h: HWND) {
     unsafe {
-        let _ = ShowWindow(h, SW_HIDE);
+        let _ = ShowWindowAsync(h, SW_HIDE);
     }
 }
 

@@ -104,8 +104,12 @@ footer.dock-row { display: grid; grid-template-columns: 1fr auto 1fr; align-item
 .circle .ring { position: absolute; inset: 0; }
 .dock-label { font-size: 22px; color: var(--text-2); white-space: nowrap; max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
 #out-label { white-space: normal; max-width: 280px; text-align: center; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.legend { display: flex; justify-content: flex-end; gap: 28px; font-size: 22px; color: var(--text-2); padding-bottom: 34px; }
-.legend b { color: var(--text); }
+/* Button hints: one line in their own strip under the dock (George's pick, 20 Dec). */
+#stage { padding-bottom: 62px; }
+footer.dock-row { position: relative; }
+.legend { position: absolute; left: 0; right: 0; bottom: -52px; display: flex; justify-content: center; gap: 40px; font-size: 22px; color: var(--text-2); }
+.legend span { white-space: nowrap; display: inline-flex; align-items: center; }
+.legend b { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 34px; padding: 0 8px; box-sizing: border-box; border: 2px solid var(--border); border-radius: 999px; font-size: 18px; color: var(--text); margin-right: 10px; }
 
 /* ---------- Popovers rise out of their dock circle ---------- */
 .popover { position: absolute; bottom: 190px; background: var(--panel-2); border: 2px solid var(--border); border-radius: 28px; padding: 18px; display: none; flex-direction: column; gap: 6px; min-width: 460px; box-shadow: 0 24px 60px rgba(0,0,0,.5); z-index: 20; }
