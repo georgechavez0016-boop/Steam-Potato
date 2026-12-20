@@ -5,6 +5,7 @@ pub mod audio;
 pub mod bt;
 pub mod cdp;
 pub mod display;
+pub mod extensions;
 pub mod icons;
 pub mod inject;
 pub mod power;
