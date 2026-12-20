@@ -1,0 +1,25 @@
+# Setup tips
+
+## Waking the PC with a controller
+
+Steam Potato can wake a sleeping PC when you press the controller's Home
+button, but whether that works depends on how the controller connects:
+
+- **USB receiver or dongle (works best).** Tested on George's PC with the
+  Steam Controller's USB dongle: pressing Home wakes the PC. If it doesn't
+  on yours:
+  1. Device Manager > the receiver (under *Universal Serial Bus devices* or
+     *Human Interface Devices*) > Properties > Power Management: tick
+     **Allow this device to wake the computer**.
+  2. In the BIOS/UEFI, turn on **USB wake** (sometimes "Wake on USB" or
+     "USB power in S3/S4") and turn **ErP** off, so USB ports keep power
+     while the PC sleeps.
+- **Bluetooth (depends on the adapter).** Many Bluetooth adapters switch off
+  when the PC sleeps and can't wake it. If the wake options for the
+  Bluetooth adapter in Device Manager are greyed out or missing, that adapter
+  can't do it; an updated driver from the adapter maker sometimes adds it,
+  otherwise use a USB receiver or a different adapter. (George's current
+  Bluetooth adapter can't wake his PC.)
+
+The **Wake check** on the Pair screen tells you which devices on your PC are
+allowed to wake it.
