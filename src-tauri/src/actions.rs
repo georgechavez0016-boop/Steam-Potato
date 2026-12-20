@@ -534,7 +534,7 @@ pub fn show_discord(x: f64, y: f64, w: f64, h: f64) {
         // unloading Discord frees everything it used, not just its page.
         let mut builder = tauri::webview::WebviewBuilder::new(DISCORD_LABEL, WebviewUrl::External(url));
         if let Some(local) = std::env::var_os("LOCALAPPDATA") {
-            builder = builder.data_directory(std::path::PathBuf::from(local).join("SteamPotato").join("discord-webview"));
+            builder = builder.data_directory(std::path::PathBuf::from(local).join("SteamedPotato").join("discord-webview"));
         }
         match win.add_child(builder, LogicalPosition::new(x, y), LogicalSize::new(w, h)) {
             Ok(wv) => allow_discord_media(&wv),
@@ -658,7 +658,7 @@ fn show_toast(title: &str, body: &str, ms: u64, small: bool) {
         }
         let label = format!("toast-{}", TOAST_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed));
         let built = WebviewWindowBuilder::new(&a, label, WebviewUrl::App(q.into()))
-            .title("Steam Potato")
+            .title("Steamed Potato")
             .decorations(false)
             .always_on_top(true)
             .skip_taskbar(true)
@@ -750,7 +750,7 @@ pub fn watch_big_picture() {
             state::set_big_picture(open.is_some());
             if front && !was_front && matches!(state::mode(), Mode::Menu | Mode::Pointer) {
                 hide_menu(false);
-                toast("Steam Potato stepped aside", "Big Picture is in charge. Hold Back + Start for the menu.");
+                toast("Steamed Potato stepped aside", "Big Picture is in charge. Hold Back + Start for the menu.");
             }
             // Big Picture closed while you were in it: come back, as a console would.
             // If you had moved on to another app, stay out of its way.

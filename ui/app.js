@@ -1,4 +1,4 @@
-// Steam Potato menu: buttons and actions. Loaded last; the other scripts define the parts.
+// Steamed Potato menu: buttons and actions. Loaded last; the other scripts define the parts.
 "use strict";
 
 // ---------- Actions ----------

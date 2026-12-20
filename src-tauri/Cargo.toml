@@ -1,5 +1,5 @@
 [package]
-name = "steam-potato"
+name = "steamed-potato"
 version = "0.1.0"
 description = "A gamepad-first menu for Windows PCs on living-room TVs"
 edition = "2021"

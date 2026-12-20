@@ -30,7 +30,7 @@ pub fn origin(url: &str) -> Option<String> {
 fn cache_dir() -> PathBuf {
     let base = std::env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
     // "icons2": the picker now compares real sizes, so earlier picks are redone.
-    base.join("SteamPotato").join("icons2")
+    base.join("SteamedPotato").join("icons2")
 }
 
 /// The cached logo for this site as a data URL, if it was fetched before.

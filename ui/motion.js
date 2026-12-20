@@ -1,4 +1,4 @@
-// Steam Potato motion: the small bits of script the animations in motion.css
+// Steamed Potato motion: the small bits of script the animations in motion.css
 // need. app.js calls Motion.* at the right moments; all looks live in CSS.
 "use strict";
 

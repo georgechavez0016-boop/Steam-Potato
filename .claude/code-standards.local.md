@@ -8,7 +8,7 @@ thresholds:
   complexity: 15
 ---
 
-# Code standards for Steam Potato
+# Code standards for Steamed Potato
 
 Settings for the better-code `code-standards` plugin (standard level).
 Rust files may run to the plugin's Rust limits (600 soft, 800 hard LOC).
