@@ -1,13 +1,16 @@
 //! Starting with Windows. A sign-in Task Scheduler task starts us right away;
 //! Windows holds back apps in the Run key for a while after sign-in, which
 //! left the menu missing for the first part of the boot. If the task can't be
-//! made, the Run key (through the autostart plugin) is the fallback.
+//! The Run key (through the autostart plugin) stays on as a backup; if both
+//! start us, the single-instance guard turns the second start into "show menu".
 
 use std::os::windows::process::CommandExt;
 use std::process::Command;
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-const TASK_NAME: &str = "Steam Potato";
+// A name of its own: George's older "Steam Potato Launcher" app managed a task
+// called "Steam Potato" and removed ours during a restart.
+const TASK_NAME: &str = "Steam Potato menu at sign-in";
 
 /// Points the sign-in task at this copy of the exe. Returns true if it's in place.
 pub fn register_logon_task() -> bool {

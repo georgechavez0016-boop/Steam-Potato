@@ -413,11 +413,10 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         let handle = app.handle().clone();
         move || {
             if win::startup::register_logon_task() {
-                let _ = handle.autolaunch().disable();
                 crate::log::line("startup: sign-in task registered");
-            } else {
-                let _ = handle.autolaunch().enable();
             }
+            // Kept as a backup in case something removes the task.
+            let _ = handle.autolaunch().enable();
         }
     });
     let up = unsafe { windows::Win32::System::SystemInformation::GetTickCount64() } / 1000;
