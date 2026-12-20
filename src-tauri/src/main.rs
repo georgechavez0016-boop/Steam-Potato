@@ -406,19 +406,11 @@ fn main() {
 fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     state::init(app.handle().clone());
     // Open at sign-in, as George asked. Users can turn it off in Windows' Startup apps.
-    // Re-register every start so it points at this copy of the exe (a newer
-    // preview unzipped elsewhere used to keep starting the old one). A sign-in
-    // task starts us without Windows' Run-key delay; the Run key is the fallback.
-    std::thread::spawn({
-        let handle = app.handle().clone();
-        move || {
-            if win::startup::register_logon_task() {
-                crate::log::line("startup: sign-in task registered");
-            }
-            // Kept as a backup in case something removes the task.
-            let _ = handle.autolaunch().enable();
-        }
-    });
+    // Re-register every start so the Run entry points at this copy of the exe
+    // (a newer preview unzipped elsewhere used to keep starting the old one).
+    // No sign-in scheduled task: Microsoft Defender flags an unsigned app that
+    // makes one (Behavior:Win32/Persistence.A!ml) and quarantines it.
+    let _ = app.autolaunch().enable();
     let up = unsafe { windows::Win32::System::SystemInformation::GetTickCount64() } / 1000;
     crate::log::line(&format!("start: Windows has been up {up} s"));
     build_tray(app)?;

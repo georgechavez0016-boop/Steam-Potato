@@ -9,7 +9,6 @@ pub mod icons;
 pub mod inject;
 pub mod power;
 pub mod siteicon;
-pub mod startup;
 pub mod steam;
 pub mod wake;
 pub mod wins;
