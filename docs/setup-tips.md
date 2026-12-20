@@ -23,3 +23,11 @@ button, but whether that works depends on how the controller connects:
 
 The **"Can my controller wake this PC?"** button on the Pair screen tells you which devices on your PC are
 allowed to wake it.
+
+## Discord voice stuck on "DTLS Connecting"
+
+If joining a voice channel in the Discord tab hangs at **DTLS Connecting**
+(and it does the same in a normal browser), the PC's network is the cause,
+not Steam Potato. On George's PC, **flushing the DNS cache** fixed it: open
+Command Prompt and run `ipconfig /flushdns`, then rejoin the call. If that
+doesn't help, try with any VPN turned off.
