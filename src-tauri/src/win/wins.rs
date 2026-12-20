@@ -228,6 +228,14 @@ pub fn is_front(h: HWND) -> bool {
 }
 
 /// Hide a window straight through Win32, for when the normal route didn't.
+/// Show a window straight through Win32. The toolkit skips a show when it
+/// believes the window is already visible, which is wrong after force_hide.
+pub fn force_show(h: HWND) {
+    unsafe {
+        let _ = ShowWindow(h, SW_SHOW);
+    }
+}
+
 pub fn force_hide(h: HWND) {
     unsafe {
         let _ = ShowWindow(h, SW_HIDE);

@@ -18,7 +18,10 @@ fn main_window() -> Option<tauri::WebviewWindow> {
 
 /// Combo pressed: open the menu, or close whatever is open.
 pub fn toggle_menu() {
-    match state::mode() {
+    let mode = state::mode();
+    let visible = main_hwnd().is_some_and(wins::is_visible);
+    crate::log::line(&format!("combo: mode={mode:?} menu visible={visible}"));
+    match mode {
         Mode::Hidden | Mode::Mouse => show_menu(),
         Mode::Menu | Mode::Pointer => hide_menu(true),
         Mode::Keyboard => close_keyboard(),
@@ -62,6 +65,12 @@ pub fn show_menu() {
     SHOWING.store(true, std::sync::atomic::Ordering::Relaxed);
     std::thread::spawn(|| {
         std::thread::sleep(Duration::from_millis(50));
+        // If the window was hidden behind the toolkit's back, its show did
+        // nothing: show it directly.
+        if let Some(h) = main_hwnd().filter(|h| !wins::is_visible(*h)) {
+            crate::log::line("show_menu: window still hidden after show, showing directly");
+            wins::force_show(h);
+        }
         let front = main_hwnd().is_some_and(wins::force_focus);
         let fg = wins::foreground().map(|w| w.exe).unwrap_or_default();
         crate::log::line(&format!("show_menu: in front={front} (foreground now: {fg})"));
@@ -78,7 +87,7 @@ pub fn show_menu() {
             state::emit_main("shown", serde_json::json!({}));
         } else {
             if let Some(h) = main_hwnd() {
-                wins::force_hide(h);
+                hide_hard(h);
             }
             state::set_mode(Mode::Hidden);
             toast("Couldn't bring the menu forward", "Try Back + Start again, or press Alt+Tab");
@@ -133,6 +142,20 @@ pub fn just_hidden() -> bool {
 /// A show is under way: the watchdog leaves the window alone meanwhile.
 static SHOWING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
+/// Hide a window of ours right now through Win32 and, for the menu, also
+/// through the toolkit, so its next show isn't skipped as already visible.
+fn hide_hard(h: windows::Win32::Foundation::HWND) {
+    wins::force_hide(h);
+    if main_hwnd() == Some(h) {
+        if let Some(win) = main_window() {
+            let w = win.clone();
+            let _ = win.run_on_main_thread(move || {
+                let _ = w.hide();
+            });
+        }
+    }
+}
+
 fn main_hwnd() -> Option<windows::Win32::Foundation::HWND> {
     main_window()?.hwnd().ok().map(|h| wins::hwnd(h.0 as isize))
 }
@@ -146,7 +169,7 @@ pub fn switch_to(target: isize) {
         std::thread::sleep(Duration::from_millis(80));
         if let Some(h) = main_hwnd() {
             if wins::is_visible(h) {
-                wins::force_hide(h);
+                hide_hard(h);
             }
         }
         if !wins::is_alive(target) || !wins::focus(wins::hwnd(target)) {
@@ -170,12 +193,14 @@ fn sweep_hidden(when: &str) {
         .map(|h| h.0 as isize)
         .collect();
     for (h, title, class) in wins::own_visible() {
-        // Message boxes (class #32770, e.g. the broken-config warning) stay.
-        if keep.contains(&(h.0 as isize)) || class == "#32770" {
+        // Only our own menu-type windows. Tauri's helper windows (its event
+        // target and the like) must never be touched: hiding them stopped the
+        // combo and the tray from reopening the menu. Message boxes stay too.
+        if keep.contains(&(h.0 as isize)) || class != "Tauri Window" {
             continue;
         }
         crate::log::line(&format!("{when}: still on screen while hidden: '{title}' ({class}), hiding"));
-        wins::force_hide(h);
+        hide_hard(h);
     }
 }
 
@@ -209,7 +234,7 @@ fn check_mode_matches_window(stale: &mut u8) {
         // Seen twice in a row (not just mid-show): hide it.
         *stale += 1;
         if *stale >= 2 {
-            wins::force_hide(h);
+            hide_hard(h);
             *stale = 0;
         }
     }

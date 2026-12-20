@@ -382,7 +382,10 @@ fn build_tray(app: &mut tauri::App) -> tauri::Result<()> {
         .tooltip("Steam Potato: hold Back + Start for the menu")
         .menu(&menu)
         .on_menu_event(|app, ev| match ev.id().as_ref() {
-            "open" => actions::show_menu(),
+            "open" => {
+                log::line("tray: Open menu");
+                actions::show_menu();
+            }
             "quit" => app.exit(0),
             _ => {}
         })
