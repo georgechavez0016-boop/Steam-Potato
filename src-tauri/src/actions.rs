@@ -500,3 +500,76 @@ fn is_discord(uri: &str) -> bool {
     let host = rest.split(['/', ':', '?', '#']).next().unwrap_or("");
     host == "discord.com" || host.ends_with(".discord.com")
 }
+
+// ---------- Display layout ----------
+
+use crate::win::display;
+
+/// The layout from just before the last change, until it's kept or undone.
+static DISPLAY_UNDO: std::sync::Mutex<Option<(u64, display::Snapshot)>> = std::sync::Mutex::new(None);
+static DISPLAY_TOKEN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+const DISPLAY_KEEP_SECS: u64 = 15;
+
+/// Change the layout, then put it back by itself unless `keep_display`
+/// comes within 15 s, so a screen that's off can't leave you in the dark.
+pub fn display_change(kind: &str, id: &str) -> bool {
+    let Some(before) = display::snapshot() else { return false };
+    let ok = match kind {
+        "primary" => display::set_primary(id),
+        "only" => display::only(id),
+        "extend" | "duplicate" => display::set_mode(kind),
+        _ => false,
+    };
+    crate::log::line(&format!("display_change {kind} {id}: {ok}"));
+    if !ok {
+        return false;
+    }
+    let token = DISPLAY_TOKEN.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
+    *DISPLAY_UNDO.lock().unwrap() = Some((token, before));
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(800));
+        menu_to_main_display();
+        std::thread::sleep(Duration::from_secs(DISPLAY_KEEP_SECS) - Duration::from_millis(800));
+        let undo = {
+            let mut g = DISPLAY_UNDO.lock().unwrap();
+            if g.as_ref().is_some_and(|(t, _)| *t == token) { g.take() } else { None }
+        };
+        if let Some((_, snap)) = undo {
+            display::revert(&snap);
+            crate::log::line("display_change: no answer, reverted");
+            std::thread::sleep(Duration::from_millis(800));
+            menu_to_main_display();
+            state::emit_main("display-reverted", serde_json::json!({}));
+        }
+    });
+    true
+}
+
+pub fn keep_display() {
+    DISPLAY_UNDO.lock().unwrap().take();
+}
+
+pub fn revert_display() {
+    let undo = DISPLAY_UNDO.lock().unwrap().take();
+    if let Some((_, snap)) = undo {
+        display::revert(&snap);
+        std::thread::sleep(Duration::from_millis(800));
+        menu_to_main_display();
+    }
+}
+
+/// Put the full-screen menu on whichever screen is main now.
+fn menu_to_main_display() {
+    let Some(win) = main_window() else { return };
+    let w = win.clone();
+    let _ = win.run_on_main_thread(move || {
+        let visible = w.is_visible().unwrap_or(false);
+        let _ = w.set_fullscreen(false);
+        if let Ok(Some(mon)) = w.primary_monitor() {
+            let _ = w.set_position(*mon.position());
+        }
+        if visible {
+            let _ = w.set_fullscreen(true);
+        }
+    });
+}

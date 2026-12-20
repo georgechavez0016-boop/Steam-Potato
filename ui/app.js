@@ -4,7 +4,7 @@
 
 const T = window.__TAURI__;
 // Commands that fail say so on screen instead of silently doing nothing.
-const QUIET = new Set(["discord_hide", "set_pointer", "get_volume", "list_outputs", "get_state", "pin_tiles", "service_tiles", "ambient_art"]);
+const QUIET = new Set(["list_displays", "discord_hide", "set_pointer", "get_volume", "list_outputs", "get_state", "pin_tiles", "service_tiles", "ambient_art"]);
 const invoke = (cmd, args) => T.core.invoke(cmd, args).catch((e) => {
   console.error(cmd, e);
   if (!QUIET.has(cmd)) note("That didn't work" + (e ? `: ${String(e).slice(0, 80)}` : ""));
@@ -39,6 +39,7 @@ const ICONS = {
   muted: '<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#E9EDF2" stroke-width="1.8" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9l5 6M21 9l-5 6" stroke-linecap="round"/></svg>',
   headphones: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#E9EDF2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg>',
   bluetooth: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#E9EDF2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l10 10-5 5V2l5 5L7 17"/></svg>',
+  display: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#E9EDF2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="12.5" rx="2"/><path d="M8.5 20.5h7M12 16.5v4"/></svg>',
   power: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#E9EDF2" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg>',
   bolt: '<svg width="14" height="20" viewBox="0 0 18 22" fill="#6FD08C"><path d="M10 1 2 13h6l-1 8 9-12h-6l1-8z"/></svg>',
   plug: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B8C1CC" stroke-width="2" stroke-linecap="round"><path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0zM12 18v4"/></svg>',
@@ -361,6 +362,62 @@ async function refreshOutputs() {
       o.name, o.default ? el("span", { class: "check" }, "Playing now") : null)));
 }
 
+// ---------- Display: main screen, Win+P modes, HDR ----------
+async function refreshDisplays() {
+  const lay = (await invoke("list_displays")) || { screens: [], mode: "single" };
+  ui.displays = lay;
+  const main = lay.screens.find((d) => d.primary) || lay.screens.find((d) => d.active);
+  $("#disp-label").textContent = main ? main.name : "Display";
+  const detail = (d) => d.active ? [`${d.width} × ${d.height}`, d.hz ? `${d.hz} Hz` : "", d.connection].filter(Boolean).join(" · ") : ["Off now", d.connection].filter(Boolean).join(" · ");
+  $("#disp-main").replaceChildren(...lay.screens.map((d) =>
+    el("button", { class: "menu-item f", "data-act": "disp-main", "data-id": d.id, "data-name": d.name },
+      d.name, d.primary && lay.mode !== "duplicate" ? el("span", { class: "check" }, "Main now") : null, el("small", {}, detail(d)))));
+  $("#disp-hdr").replaceChildren(...(main && main.hdr_supported ? [
+    el("button", { class: "menu-item f", "data-act": "disp-hdr", "data-id": main.id, "data-on": main.hdr_on ? "1" : "0" },
+      `HDR on ${main.name}`, el("span", { class: "check", style: main.hdr_on ? "" : "color:var(--text-2)" }, main.hdr_on ? "On" : "Off"))] : []));
+  const modes = [];
+  if (lay.screens.length > 1) {
+    modes.push(el("button", { class: "menu-item f", "data-act": "disp-mode", "data-mode": "extend" }, "Extend",
+      lay.mode === "extend" ? el("span", { class: "check" }, "Now") : null, el("small", {}, "Both on; menu and games on the main one")));
+    for (const d of lay.screens) modes.push(el("button", { class: "menu-item f", "data-act": "disp-only", "data-id": d.id, "data-name": d.name },
+      `${d.name} only`, lay.mode === "single" && d.active ? el("span", { class: "check" }, "Now") : null));
+    modes.push(el("button", { class: "menu-item f", "data-act": "disp-mode", "data-mode": "duplicate" }, "Duplicate",
+      lay.mode === "duplicate" ? el("span", { class: "check" }, "Now") : null));
+  }
+  $("#disp-modes").replaceChildren(...modes);
+}
+let dispTimer = null;
+function dispCountdown(on) {
+  clearInterval(dispTimer); dispTimer = null;
+  if (!on) return;
+  const end = Date.now() + 15000;
+  const tick = () => {
+    const left = Math.max(0, end - Date.now());
+    $("#disp-secs").textContent = `${Math.ceil(left / 1000)} s`;
+    $("#disp-fill").style.width = `${(left / 150).toFixed(1)}%`;
+  };
+  tick(); dispTimer = setInterval(tick, 200);
+}
+async function changeDisplay(kind, id, name) {
+  note("Changing the display…");
+  const ok = await invoke("display_change", { kind, id });
+  if (!ok) { note("Windows didn't accept that layout"); await refreshDisplays(); return; }
+  const q = kind === "primary" ? `Keep ${name} as the main display?`
+    : kind === "only" ? `Keep using only ${name}?`
+    : kind === "extend" ? "Keep both screens extended?" : "Keep both screens showing the same picture?";
+  $("#note").classList.remove("show");
+  $("#disp-q").textContent = q;
+  openLayer("disp-confirm");
+  dispCountdown(true);
+}
+async function revertDisplay() {
+  dispCountdown(false);
+  await invoke("revert_display");
+  if (ui.layer === "disp-confirm") closeLayer();
+  await refreshDisplays();
+  note("Went back to the previous layout");
+}
+
 // ---------- Pairing ----------
 let btFound = [];
 function renderBt() {
@@ -417,6 +474,17 @@ async function activate(n) {
     case "volume": await refreshVolume(); openLayer("pop-volume", n); break;
     case "output": await refreshOutputs(); openLayer("pop-output", n); break;
     case "power": openLayer("pop-power", n); break;
+    case "display": await refreshDisplays(); openLayer("pop-display", n); break;
+    case "disp-main": changeDisplay("primary", n.dataset.id, n.dataset.name); break;
+    case "disp-only": changeDisplay("only", n.dataset.id, n.dataset.name); break;
+    case "disp-mode": changeDisplay(n.dataset.mode, "", ""); break;
+    case "disp-hdr": {
+      const ok = await invoke("set_hdr", { id: n.dataset.id, on: n.dataset.on !== "1" });
+      await refreshDisplays(); ensureFocus(); note(ok ? "HDR changed" : "Couldn't change HDR");
+      break;
+    }
+    case "disp-keep": dispCountdown(false); await invoke("keep_display"); closeLayer(); await refreshDisplays(); note("Display layout kept"); break;
+    case "disp-revert": revertDisplay(); break;
     case "pair": btFound = []; renderBt(); openLayer("pair"); $("#bt-status").textContent = "Searching…";
       invoke("bt_scan", { on: true }).then(() => {}); break;
     case "mute": ui.volume = await invoke("set_mute", { muted: !(ui.volume && ui.volume.muted) }); renderVolume(); break;
@@ -453,6 +521,7 @@ async function activate(n) {
 
 function back() {
   if (ui.layer === "ambient") return stopAmbient();
+  if (ui.layer === "disp-confirm") return revertDisplay();
   if (ui.layer) return closeLayer();
   if (ui.mode === "pointer") return setPointer(false);
   if (ui.tab !== "home") return showTab("home");
@@ -553,7 +622,7 @@ listen("bt-devices", (list) => { btFound = list || []; renderBt(); });
 listen("shown", () => {
   ui.idleSince = Date.now();
   if (ui.layer === "ambient") stopAmbient();
-  refreshVolume(); refreshOutputs(); loadPins();
+  refreshVolume(); refreshOutputs(); refreshDisplays(); loadPins();
   if (ui.tab === "windows") refreshWindows();
   if (ui.tab === "discord") placeDiscord();
   ensureFocus();
@@ -583,3 +652,9 @@ document.addEventListener("click", (e) => {
 })();
 listen("note", ({ text }) => note(text));
 listen("services-changed", () => loadServices());
+listen("display-reverted", async () => {
+  dispCountdown(false);
+  if (ui.layer === "disp-confirm") closeLayer();
+  await refreshDisplays();
+  note("No answer, so the display went back");
+});

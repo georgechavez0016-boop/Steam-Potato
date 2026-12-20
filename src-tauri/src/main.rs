@@ -94,6 +94,31 @@ async fn focus_window(hwnd: isize) {
 }
 
 #[tauri::command]
+async fn list_displays() -> win::display::Layout {
+    win::display::layout()
+}
+
+#[tauri::command]
+async fn display_change(kind: String, id: String) -> bool {
+    actions::display_change(&kind, &id)
+}
+
+#[tauri::command]
+async fn keep_display() {
+    actions::keep_display();
+}
+
+#[tauri::command]
+async fn revert_display() {
+    actions::revert_display();
+}
+
+#[tauri::command]
+async fn set_hdr(id: String, on: bool) -> bool {
+    win::display::set_hdr(&id, on)
+}
+
+#[tauri::command]
 async fn close_window(hwnd: isize) {
     wins::close(wins::hwnd(hwnd));
 }
@@ -350,6 +375,11 @@ fn main() {
             list_windows,
             focus_window,
             close_window,
+            list_displays,
+            display_change,
+            keep_display,
+            revert_display,
+            set_hdr,
             minimize_window,
             kill_window,
             mouse_mode,
