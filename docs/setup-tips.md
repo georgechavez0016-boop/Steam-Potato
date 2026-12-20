@@ -34,10 +34,15 @@ doesn't help, try with any VPN turned off.
 
 ## "Action Set Activated: Gamepad" pop-ups from Steam
 
-With Steam running, Steam Input applies its own layout to a Steam Controller
-and switches it as the window in front changes. After you leave Big Picture,
-moving between the desktop and Steam Potato can make Steam show an **Action
-Set Activated** pop-up at each switch. It's harmless: Steam Potato still reads
-the controller normally. It isn't caused by Back + Start (Steam's own
-shortcuts all use the Steam button). We're still looking for the Steam setting
-that silences it; until then it can be ignored.
+With Steam running and no game or Big Picture open, Steam applies its
+**Desktop Layout** to the controller. In that layout a long press of Start
+switches between two action sets, "Desktop" and "Gamepad", and Steam shows an
+**Action Set Activated** pop-up each time. Holding Back + Start to open or hide
+Steam Potato is also a long press of Start, so it flips the set too, and the
+controller can be left in "Gamepad" on the desktop.
+
+It's harmless, and Steam Potato still reads the controller normally. To stop it:
+Steam > Settings > Controller > **Desktop Layout** > Edit, find the Start
+button's long-press action ("Change action set" or similar), and remove it.
+Or change Steam Potato's combo in `%APPDATA%\SteamPotato\config.json` to
+buttons without a long-press action.
