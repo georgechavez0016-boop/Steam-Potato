@@ -102,6 +102,9 @@ function onPadUp({ b, ms }) {
 function onPad({ b }) {
   ui.idleSince = Date.now();
   document.body.classList.remove("calm");
+  // A press while the startup logo is still up skips it; the press itself still counts.
+  const splash = $("#splash.play");
+  if (splash) splash.classList.add("skip");
   // While the on-screen keyboard is open, the controller belongs to it.
   if (ui.mode === "keyboard") return;
   if (ui.layer === "ambient") { stopAmbient(); return; }

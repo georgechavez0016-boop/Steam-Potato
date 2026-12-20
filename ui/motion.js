@@ -60,7 +60,7 @@ const Motion = (() => {
       const sp = q("#splash");
       if (sp && body.dataset.animLogoStart !== "none" && !reduced.matches) {
         sp.classList.add("play");
-        setTimeout(() => sp.remove(), 2400);
+        setTimeout(() => sp.remove(), 4000);
       } else if (sp) sp.remove();
     }
     requestAnimationFrame(() => placeUnderline(true));

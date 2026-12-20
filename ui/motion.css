@@ -109,7 +109,9 @@ body.asleep .brand-mark * { animation-play-state: paused !important; }
 
 /* Startup splash: shown the first time the menu comes up, then removed. */
 #splash { position: absolute; inset: 0; z-index: 70; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 28px; background: var(--bg); }
-#splash.play { display: flex; animation: splash-out 300ms ease-in 1500ms forwards; }
+#splash.play { display: flex; animation: splash-out 400ms ease-in 1500ms forwards; }
+/* A button press skips the rest of the splash. */
+#splash.play.skip { animation: splash-out 200ms ease-in forwards !important; }
 #splash svg { width: 300px; height: 300px; overflow: visible; }
 #splash .wm-mask { overflow: hidden; padding: 0 20px; }
 #splash .wordmark { font-family: var(--display); font-weight: 700; font-size: 84px; letter-spacing: -1px; }
@@ -127,12 +129,12 @@ body[data-anim-logo-start="puff"] #splash .wordmark { animation: rise-20 360ms 9
 @keyframes rise-20 { from { opacity: 0; transform: translateY(20px); } }
 
 /* butter: the pat drops into the split, the spud squishes, steam puffs out */
-body[data-anim-logo-start="butter"] #splash .spud { animation: spud-squish 1000ms linear backwards; }
+body[data-anim-logo-start="butter"] #splash .spud { animation: spud-squish 1400ms linear backwards; }
 @keyframes spud-squish { 0% { opacity: 0; } 24%, 72% { opacity: 1; transform: none; } 84% { transform: scale(1.07,.92); } 100% { transform: none; } }
-body[data-anim-logo-start="butter"] #splash .butter { animation: butter-drop 1000ms backwards; }
+body[data-anim-logo-start="butter"] #splash .butter { animation: butter-drop 1400ms backwards; }
 @keyframes butter-drop { 0%, 28% { opacity: 0; transform: translateY(-110px); animation-timing-function: cubic-bezier(.5,0,.9,.6); } 36% { opacity: 1; } 72% { transform: none; } 84% { transform: scale(1.15,.8); } 100% { transform: none; } }
-body[data-anim-logo-start="butter"] #splash .wisps path { animation: wisp-puff 480ms 900ms cubic-bezier(.2,.8,.2,1) backwards; }
-body[data-anim-logo-start="butter"] #splash .wordmark { animation: rise-20 360ms 1260ms cubic-bezier(.2,.8,.2,1) backwards; }
+body[data-anim-logo-start="butter"] #splash .wisps path { animation: wisp-puff 680ms 1260ms cubic-bezier(.2,.8,.2,1) backwards; }
+body[data-anim-logo-start="butter"] #splash .wordmark { animation: rise-20 520ms 1760ms cubic-bezier(.2,.8,.2,1) backwards; }
 
 /* reveal: logo fades in, the name slides out from behind it, steam fades on */
 body[data-anim-logo-start="reveal"] #splash svg { animation: logo-in 480ms cubic-bezier(.2,.8,.2,1) backwards; }
@@ -141,7 +143,7 @@ body[data-anim-logo-start="reveal"] #splash .wordmark { animation: word-drop 640
 @keyframes word-drop { from { opacity: 0; transform: translateY(-110%); } }
 body[data-anim-logo-start="reveal"] #splash .wisps path { animation: fade-in 480ms 800ms ease-out backwards; }
 
-body[data-anim-logo-start="butter"] #splash.play { animation-delay: 1800ms; }
+body[data-anim-logo-start="butter"] #splash.play { animation-delay: 3400ms; }
 body[data-anim-logo-start="reveal"] #splash.play { animation-delay: 1400ms; }
 
 @media (prefers-reduced-motion: reduce) {
