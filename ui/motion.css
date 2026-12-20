@@ -70,6 +70,7 @@ body[data-anim-pop="rise"] .popover.open { animation: pop-rise 160ms cubic-bezie
 #focus-ring.snap { transition: none; }
 body[data-anim-focus="glide"] .f.focused,
 body[data-anim-focus="glide"] .tile.focused .tile-face,
+body[data-anim-focus="glide"] .pick.focused .pick-face,
 body[data-anim-focus="glide"] .dock-btn.focused .circle { outline-color: transparent; }
 body.pointer #focus-ring { opacity: 0; }
 body.pre-enter #focus-ring { visibility: hidden; }

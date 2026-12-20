@@ -71,6 +71,7 @@ const Motion = (() => {
   // outline that widget would have drawn itself.
   function ringTarget(n) {
     if (n.classList.contains("tile")) return n.querySelector(".tile-face") || n;
+    if (n.classList.contains("pick")) return n.querySelector(".pick-face") || n;
     if (n.classList.contains("dock-btn")) return n.querySelector(".circle") || n;
     return n;
   }
