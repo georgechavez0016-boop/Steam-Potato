@@ -395,19 +395,18 @@ fn discord_edit(command: &str, text: &str) {
     });
 }
 
-/// Sends the Discord message: a real Enter keypress lands in the keyboard
-/// window, not in Discord's box, so Enter is dispatched inside the page (#56).
+/// Sends the Discord message. A SendInput Enter lands in the keyboard window
+/// and a page-script Enter is ignored by Discord, so focus the message box,
+/// then press a real Enter inside the page through the DevTools protocol (#56).
 fn discord_enter() {
     let Some(app) = state::app().cloned() else { return };
-    let js = "(()=>{const b=document.querySelector('[role=textbox][data-slate-editor]')||document.querySelector('[role=textbox]');\
-         if(!b)return;if(document.activeElement!==b)b.focus();\
-         const o={key:'Enter',code:'Enter',keyCode:13,which:13,bubbles:true,cancelable:true};\
-         for(const t of ['keydown','keypress','keyup'])b.dispatchEvent(new KeyboardEvent(t,o));})()";
+    let focus = "(()=>{const b=document.querySelector('[role=textbox][data-slate-editor]')||document.querySelector('[role=textbox]');\
+         if(b&&document.activeElement!==b)b.focus();})()";
     let a = app.clone();
     let _ = app.run_on_main_thread(move || {
-        if let Some(wv) = a.get_webview(DISCORD_LABEL) {
-            let _ = wv.eval(js);
-        }
+        let Some(wv) = a.get_webview(DISCORD_LABEL) else { return };
+        let _ = wv.eval(focus);
+        crate::win::cdp::press_enter(&wv);
     });
     crate::log::line("discord: enter sent in page");
 }

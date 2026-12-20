@@ -3,6 +3,7 @@
 pub mod apps;
 pub mod audio;
 pub mod bt;
+pub mod cdp;
 pub mod display;
 pub mod icons;
 pub mod inject;
