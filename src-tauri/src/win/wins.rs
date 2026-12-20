@@ -219,6 +219,12 @@ pub fn force_focus(h: HWND) -> bool {
     false
 }
 
+/// The window in front, as a handle.
+pub fn foreground_hwnd() -> Option<HWND> {
+    let h = unsafe { GetForegroundWindow() };
+    (!h.0.is_null()).then_some(h)
+}
+
 pub fn is_visible(h: HWND) -> bool {
     unsafe { IsWindowVisible(h).as_bool() }
 }

@@ -307,6 +307,9 @@ pub fn open_keyboard() {
         return;
     }
     state::set_keyboard_return(prev);
+    // Typing goes to the window in front, so it must stay the one the user
+    // was in; showing our keyboard window can take the foreground (#56).
+    let before = wins::foreground_hwnd().map(|h| h.0 as isize);
     let o = osk.clone();
     let _ = osk.run_on_main_thread(move || {
         // Bottom of the screen the menu is on, full width, 42% of the height.
@@ -320,6 +323,12 @@ pub fn open_keyboard() {
         }
         no_activate(&o);
         let _ = o.show();
+        if let Some(h) = before {
+            if wins::foreground_hwnd().map(|f| f.0 as isize) != Some(h) {
+                crate::log::line("open_keyboard: keyboard took the foreground, handing it back");
+                wins::focus(wins::hwnd(h));
+            }
+        }
     });
     state::set_mode(Mode::Keyboard);
     state::emit_to("osk", "opened", serde_json::json!({}));
@@ -456,20 +465,37 @@ pub fn hide_discord() {
 /// open the on-screen keyboard, so the keys land in the channel you're in.
 /// (Before, the focus stayed on our menu and the typing went nowhere.)
 pub fn discord_type() {
-    let Some(app) = state::app().cloned() else { return };
-    let a = app.clone();
-    let _ = app.run_on_main_thread(move || {
-        if let Some(wv) = a.get_webview(DISCORD_LABEL) {
-            let _ = wv.set_focus();
-            // Discord's message box is a rich-text editor marked role=textbox.
-            let _ = wv.eval(
-                "(document.querySelector('[role=textbox][data-slate-editor]') || document.querySelector('[role=textbox]'))?.focus()",
-            );
-        }
-    });
+    focus_discord_box("before keyboard");
     std::thread::spawn(|| {
         std::thread::sleep(Duration::from_millis(120));
         open_keyboard();
+        // Again once the keyboard is up, in case showing it moved the focus.
+        std::thread::sleep(Duration::from_millis(250));
+        focus_discord_box("after keyboard");
+    });
+}
+
+/// Put the keyboard focus in Discord's message box.
+fn focus_discord_box(when: &'static str) {
+    let Some(app) = state::app().cloned() else { return };
+    if let Some(h) = main_hwnd() {
+        if !wins::is_front(h) {
+            wins::focus(h);
+        }
+    }
+    let a = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        let Some(wv) = a.get_webview(DISCORD_LABEL) else {
+            crate::log::line(&format!("discord_type {when}: no Discord panel"));
+            return;
+        };
+        let focused = wv.set_focus().is_ok();
+        // Discord's message box is a rich-text editor marked role=textbox.
+        let js = wv.eval(
+            "(document.querySelector('[role=textbox][data-slate-editor]') || document.querySelector('[role=textbox]'))?.focus()",
+        );
+        let fg = wins::foreground().map(|w| w.title).unwrap_or_default();
+        crate::log::line(&format!("discord_type {when}: panel focus={focused} box focus sent={} foreground='{fg}'", js.is_ok()));
     });
 }
 
