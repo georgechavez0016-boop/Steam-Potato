@@ -1,0 +1,153 @@
+/* Steam Potato motion: tab switches, menu show, pop-ups, focus moves, logo.
+   Options are picked on <body> with data-anim-* attributes (see index.html).
+   Only opacity and transform move, so the GPU does the work. Infinite
+   animations pause while the menu is hidden (body.asleep), and Windows'
+   "Animation effects" off (prefers-reduced-motion) turns everything off. */
+
+/* ---------- Tabs ---------- */
+.places { position: relative; }
+.uline { position: absolute; left: 0; bottom: 10px; width: 28px; height: 5px; border-radius: 3px; background: var(--focus); pointer-events: none; transition: transform 200ms cubic-bezier(.2,.8,.2,1); }
+body:not([data-anim-tabs="crossfade"]) .place::after { visibility: hidden; }
+body[data-anim-tabs="crossfade"] .uline { display: none; }
+.uline.snap { transition: none; }
+
+body[data-anim-tabs="glide"] .screen.enter[data-from="right"],
+body[data-anim-tabs="glide"] #dock-row.enter[data-from="right"] { animation: tab-in-r 200ms cubic-bezier(.2,.8,.2,1); }
+body[data-anim-tabs="glide"] .screen.enter[data-from="left"],
+body[data-anim-tabs="glide"] #dock-row.enter[data-from="left"] { animation: tab-in-l 200ms cubic-bezier(.2,.8,.2,1); }
+body[data-anim-tabs="fade-up"] .screen.enter,
+body[data-anim-tabs="fade-up"] #dock-row.enter { animation: rise-16 200ms 80ms cubic-bezier(.2,.8,.2,1) backwards; }
+body[data-anim-tabs="crossfade"] .screen.enter,
+body[data-anim-tabs="crossfade"] #dock-row.enter { animation: fade-in 120ms linear; }
+/* The Discord panel is a separate native view placed over the page: keep its slot still. */
+#discord.enter { animation: none !important; }
+
+@keyframes tab-in-r { from { opacity: 0; transform: translateX(48px); } }
+@keyframes tab-in-l { from { opacity: 0; transform: translateX(-48px); } }
+@keyframes rise-16 { from { opacity: 0; transform: translateY(16px); } }
+@keyframes fade-in { from { opacity: 0; } }
+
+/* ---------- Menu show ----------
+   The window is solid, so the backdrop appears at once and the menu
+   animates in on top. pre-enter holds everything invisible from the moment
+   the menu hides until it is really in front again. Hiding stays instant. */
+body.pre-enter:not([data-anim-show="none"]) #scene,
+body.pre-enter:not([data-anim-show="none"]) #stage > header,
+body.pre-enter:not([data-anim-show="none"]) #stage > .screen.active,
+body.pre-enter:not([data-anim-show="none"]) #dock-row { opacity: 0; }
+
+body[data-anim-show="rise"].entering #scene { animation: fade-in 240ms ease-out; }
+body[data-anim-show="rise"].entering #stage > header,
+body[data-anim-show="rise"].entering #stage > .screen.active,
+body[data-anim-show="rise"].entering #dock-row { animation: menu-rise 240ms cubic-bezier(.2,.8,.2,1); }
+@keyframes menu-rise { from { opacity: 0; transform: translateY(24px) scale(.985); } }
+
+body[data-anim-show="hills"].entering #scene { animation: hills-up 300ms cubic-bezier(.2,.8,.2,1); }
+body[data-anim-show="hills"].entering #stage > header { animation: rise-24 240ms 60ms cubic-bezier(.2,.8,.2,1) backwards; }
+body[data-anim-show="hills"].entering #stage > .screen.active { animation: rise-24 240ms 120ms cubic-bezier(.2,.8,.2,1) backwards; }
+body[data-anim-show="hills"].entering #dock-row { animation: rise-24 240ms 180ms cubic-bezier(.2,.8,.2,1) backwards; }
+@keyframes hills-up { from { opacity: 0; transform: translateY(80px); } }
+@keyframes rise-24 { from { opacity: 0; transform: translateY(24px); } }
+
+body[data-anim-show="fade"].entering #scene,
+body[data-anim-show="fade"].entering #stage > header,
+body[data-anim-show="fade"].entering #stage > .screen.active,
+body[data-anim-show="fade"].entering #dock-row { animation: fade-in 160ms linear; }
+
+/* ---------- Pop-ups rise out of their dock circle ---------- */
+.popover { transform-origin: 50% 100%; }
+body[data-anim-pop="grow"] .popover.open { animation: pop-grow 180ms cubic-bezier(.3,1.3,.5,1); }
+body[data-anim-pop="rise"] .popover.open { animation: pop-rise 160ms cubic-bezier(.2,.8,.2,1); }
+@keyframes pop-grow { from { opacity: 0; transform: scale(.6); } }
+@keyframes pop-rise { from { opacity: 0; transform: translateY(20px); } }
+
+/* ---------- Focus moves ---------- */
+/* Glide: one ring (#focus-ring) travels; the per-widget outlines go clear
+   but keep their width and offset, which motion.js reads to size the ring. */
+#focus-ring { position: absolute; left: 0; top: 0; z-index: 50; pointer-events: none; box-sizing: border-box; border: 6px solid var(--focus); opacity: 0;
+  transition: transform 140ms cubic-bezier(.3,.7,.2,1), width 140ms cubic-bezier(.3,.7,.2,1), height 140ms cubic-bezier(.3,.7,.2,1), border-radius 140ms; }
+#focus-ring.on { opacity: 1; }
+#focus-ring.snap { transition: none; }
+body[data-anim-focus="glide"] .f.focused,
+body[data-anim-focus="glide"] .tile.focused .tile-face,
+body[data-anim-focus="glide"] .pick.focused .pick-face,
+body[data-anim-focus="glide"] .dock-btn.focused .circle { outline-color: transparent; }
+body.pointer #focus-ring { opacity: 0; }
+body.pre-enter #focus-ring { visibility: hidden; }
+body.entering:not([data-anim-show="none"]) #focus-ring { animation: fade-in 240ms 120ms backwards; }
+
+/* Lift: the ring snaps, the focused tile grows a little. */
+body[data-anim-focus="lift"] .tile-face,
+body[data-anim-focus="lift"] .circle { transition: transform 120ms ease-out; }
+body[data-anim-focus="lift"] .tile.focused .tile-face { transform: scale(1.05); }
+body[data-anim-focus="lift"] .dock-btn.focused .circle { transform: scale(1.06); }
+
+/* Pulse: the ring snaps and settles in. */
+body[data-anim-focus="pulse"] .f.focused,
+body[data-anim-focus="pulse"] .tile.focused .tile-face,
+body[data-anim-focus="pulse"] .dock-btn.focused .circle { animation: ring-settle 120ms ease-out; }
+@keyframes ring-settle { from { outline-offset: 16px; } }
+
+/* ---------- Logo ---------- */
+.brand-mark { overflow: visible; }
+.brand-mark .wisps path, .brand-mark .spud, .brand-mark .butter, .brand-mark .glint,
+#splash .wisps path, #splash .spud, #splash .butter { transform-box: fill-box; }
+.brand-mark .glint { opacity: 0; }
+
+/* Idle: drift keeps steam rising; glint shines across the butter every 8 s;
+   puff plays one rise each time the menu opens. */
+body[data-anim-logo-idle="drift"] .brand-mark .wisps path { animation: wisp-drift 4s ease-in-out infinite; }
+body[data-anim-logo-idle="drift"] .brand-mark .w2 { animation-delay: -1.33s; }
+body[data-anim-logo-idle="drift"] .brand-mark .w3 { animation-delay: -2.66s; }
+@keyframes wisp-drift { 0% { opacity: 0; transform: translateY(8px); } 30%, 65% { opacity: .95; } 100% { opacity: 0; transform: translateY(-12px); } }
+body[data-anim-logo-idle="glint"] .brand-mark .glint { animation: glint 8s ease-in-out infinite; }
+@keyframes glint { 0%, 85% { opacity: 0; transform: none; } 86% { opacity: .85; } 92.5% { opacity: .85; transform: translateX(26px); } 93%, 100% { opacity: 0; transform: translateX(26px); } }
+body[data-anim-logo-idle="puff"].entering .brand-mark .wisps path { animation: wisp-puff 700ms cubic-bezier(.2,.8,.2,1) backwards; }
+body[data-anim-logo-idle="puff"].entering .brand-mark .w2 { animation-delay: 100ms; }
+body[data-anim-logo-idle="puff"].entering .brand-mark .w3 { animation-delay: 200ms; }
+@keyframes wisp-puff { from { opacity: 0; transform: translateY(14px); } }
+body.asleep .brand-mark * { animation-play-state: paused !important; }
+
+/* Startup splash: shown the first time the menu comes up, then removed. */
+#splash { position: absolute; inset: 0; z-index: 70; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 28px; background: var(--bg); }
+#splash.play { display: flex; animation: splash-out 400ms ease-in 1500ms forwards; }
+/* A button press skips the rest of the splash. */
+#splash.play.skip { animation: splash-out 200ms ease-in forwards !important; }
+#splash svg { width: 300px; height: 300px; overflow: visible; }
+#splash .wm-mask { overflow: hidden; padding: 0 20px; }
+#splash .wordmark { font-family: var(--display); font-weight: 700; font-size: 84px; letter-spacing: -1px; }
+#splash .spud, #splash .butter { transform-origin: 50% 100%; }
+@keyframes splash-out { to { opacity: 0; visibility: hidden; } }
+
+/* puff: spud pops in with a squash, steam draws upward, name fades up */
+body[data-anim-logo-start="puff"] #splash .spud { animation: spud-pop 760ms ease-out backwards; }
+@keyframes spud-pop { 0% { opacity: 0; transform: translateY(40px) scale(.6); } 53% { opacity: 1; transform: scale(1.08,.92); } 79% { transform: scale(.97,1.03); } 100% { transform: none; } }
+body[data-anim-logo-start="puff"] #splash .wisps path { stroke-dasharray: 44; animation: wisp-draw 560ms 640ms ease-out backwards; }
+body[data-anim-logo-start="puff"] #splash .w2 { animation-delay: 760ms; }
+body[data-anim-logo-start="puff"] #splash .w3 { animation-delay: 880ms; }
+@keyframes wisp-draw { from { opacity: 0; stroke-dashoffset: -44; } }
+body[data-anim-logo-start="puff"] #splash .wordmark { animation: rise-20 360ms 960ms cubic-bezier(.2,.8,.2,1) backwards; }
+@keyframes rise-20 { from { opacity: 0; transform: translateY(20px); } }
+
+/* butter: the pat drops into the split, the spud squishes, steam puffs out */
+body[data-anim-logo-start="butter"] #splash .spud { animation: spud-squish 1400ms linear backwards; }
+@keyframes spud-squish { 0% { opacity: 0; } 24%, 72% { opacity: 1; transform: none; } 84% { transform: scale(1.07,.92); } 100% { transform: none; } }
+body[data-anim-logo-start="butter"] #splash .butter { animation: butter-drop 1400ms backwards; }
+@keyframes butter-drop { 0%, 28% { opacity: 0; transform: translateY(-110px); animation-timing-function: cubic-bezier(.5,0,.9,.6); } 36% { opacity: 1; } 72% { transform: none; } 84% { transform: scale(1.15,.8); } 100% { transform: none; } }
+body[data-anim-logo-start="butter"] #splash .wisps path { animation: wisp-puff 680ms 1260ms cubic-bezier(.2,.8,.2,1) backwards; }
+body[data-anim-logo-start="butter"] #splash .wordmark { animation: rise-20 520ms 1760ms cubic-bezier(.2,.8,.2,1) backwards; }
+
+/* reveal: logo fades in, the name slides out from behind it, steam fades on */
+body[data-anim-logo-start="reveal"] #splash svg { animation: logo-in 480ms cubic-bezier(.2,.8,.2,1) backwards; }
+@keyframes logo-in { from { opacity: 0; transform: scale(.92); } }
+body[data-anim-logo-start="reveal"] #splash .wordmark { animation: word-drop 640ms 400ms cubic-bezier(.2,.8,.2,1) backwards; }
+@keyframes word-drop { from { opacity: 0; transform: translateY(-110%); } }
+body[data-anim-logo-start="reveal"] #splash .wisps path { animation: fade-in 480ms 800ms ease-out backwards; }
+
+body[data-anim-logo-start="butter"] #splash.play { animation-delay: 3400ms; }
+body[data-anim-logo-start="reveal"] #splash.play { animation-delay: 1400ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  #splash { display: none !important; }
+}

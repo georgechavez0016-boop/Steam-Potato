@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Steam Potato</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  html, body { background: transparent; }
+  .t { position: absolute; inset: 6px; background: #1B2330; border: 2px solid #647083; border-radius: 24px; padding: 18px 24px; display: flex; gap: 18px; align-items: center; animation: in 220ms ease-out; }
+  .mark { width: 14px; align-self: stretch; border-radius: 7px; background: #F2B544; flex: none; }
+  .title { font-family: "Space Grotesk", sans-serif; font-size: 26px; font-weight: 600; }
+  .body { font-size: 20px; color: #B8C1CC; margin-top: 4px; }
+  .small .t { padding: 12px 20px; gap: 14px; border-radius: 20px; }
+  .small .mark { width: 10px; }
+  .small .title { font-size: 24px; }
+  .small .body { font-size: 18px; margin-top: 2px; }
+  @keyframes in { from { transform: translateY(-12px); opacity: 0; } to { transform: none; opacity: 1; } }
+</style>
+</head>
+<body>
+<div class="t"><span class="mark"></span><div><div class="title" id="t"></div><div class="body" id="b"></div></div></div>
+<script>
+  const q = new URLSearchParams(location.search);
+  if (q.get("s")) document.body.classList.add("small");
+  document.getElementById("t").textContent = q.get("t") || "";
+  document.getElementById("b").textContent = q.get("b") || "";
+</script>
+</body>
+</html>
