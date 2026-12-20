@@ -29,7 +29,8 @@ pub fn origin(url: &str) -> Option<String> {
 
 fn cache_dir() -> PathBuf {
     let base = std::env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
-    base.join("SteamPotato").join("icons")
+    // "icons2": the picker now compares real sizes, so earlier picks are redone.
+    base.join("SteamPotato").join("icons2")
 }
 
 /// The cached logo for this site as a data URL, if it was fetched before.
@@ -78,21 +79,126 @@ fn fetch(origin: &str) -> Option<(&'static str, Vec<u8>)> {
         let mut html = String::new();
         let _ = r.into_reader().take(MAX_BYTES).read_to_string(&mut html);
         candidates = icon_links(&html, origin);
+        // A web app manifest often lists 192 and 512 px icons.
+        for m in manifest_links(&html, origin) {
+            if let Ok(r) = a.get(&m).call() {
+                let mut json = String::new();
+                let _ = r.into_reader().take(MAX_BYTES).read_to_string(&mut json);
+                candidates.extend(manifest_icons(&json, &m, origin));
+            }
+        }
     }
+    candidates.push((180, format!("{origin}/apple-touch-icon.png")));
     candidates.push((1, format!("{origin}/favicon.ico")));
     candidates.sort_by(|x, y| y.0.cmp(&x.0));
     candidates.dedup_by(|x, y| x.1 == y.1);
-    for (_, url) in candidates {
+    // Download the likeliest few and keep the one that is really the largest
+    // (the sizes a page claims aren't always right).
+    let mut best: Option<(u32, &'static str, Vec<u8>)> = None;
+    for (_, url) in candidates.into_iter().take(8) {
         let Ok(r) = a.get(&url).call() else { continue };
         let mut bytes = Vec::new();
         if r.into_reader().take(MAX_BYTES).read_to_end(&mut bytes).is_err() {
             continue;
         }
-        if let Some(ext) = sniff(&bytes) {
-            return Some((ext, bytes));
+        let Some(mut ext) = sniff(&bytes) else { continue };
+        if ext == "ico" {
+            if let Some(png) = largest_png_in_ico(&bytes) {
+                bytes = png;
+                ext = "png";
+            }
+        }
+        let px = pixel_size(ext, &bytes);
+        if best.as_ref().is_none_or(|b| px > b.0) {
+            best = Some((px, ext, bytes));
+        }
+        if px >= 512 {
+            break;
         }
     }
-    None
+    best.map(|(_, e, b)| (e, b))
+}
+
+/// Real width of an image: vector counts as huge, ICO by its biggest entry.
+fn pixel_size(ext: &str, b: &[u8]) -> u32 {
+    match ext {
+        "svg" => 4096,
+        "png" if b.len() > 24 => u32::from_be_bytes([b[16], b[17], b[18], b[19]]),
+        "ico" if b.len() > 6 => {
+            let n = u16::from_le_bytes([b[4], b[5]]) as usize;
+            (0..n)
+                .filter_map(|i| b.get(6 + i * 16).map(|&w| if w == 0 { 256 } else { w as u32 }))
+                .max()
+                .unwrap_or(16)
+        }
+        _ => 64,
+    }
+}
+
+/// The biggest PNG stored inside an .ico, if it holds any.
+fn largest_png_in_ico(b: &[u8]) -> Option<Vec<u8>> {
+    let n = u16::from_le_bytes([*b.get(4)?, *b.get(5)?]) as usize;
+    let mut best: Option<(u32, &[u8])> = None;
+    for i in 0..n {
+        let e = b.get(6 + i * 16..6 + i * 16 + 16)?;
+        let w = if e[0] == 0 { 256 } else { e[0] as u32 };
+        let size = u32::from_le_bytes([e[8], e[9], e[10], e[11]]) as usize;
+        let off = u32::from_le_bytes([e[12], e[13], e[14], e[15]]) as usize;
+        let data = b.get(off..off.checked_add(size)?)?;
+        if data.starts_with(b"\x89PNG") && best.is_none_or(|x| w > x.0) {
+            best = Some((w, data));
+        }
+    }
+    best.map(|(_, d)| d.to_vec())
+}
+
+fn manifest_links(html: &str, origin: &str) -> Vec<String> {
+    let lower = html.to_ascii_lowercase();
+    let mut out = Vec::new();
+    let mut i = 0;
+    while let Some(start) = lower[i..].find("<link") {
+        let s = i + start;
+        let Some(len) = lower[s..].find('>') else { break };
+        let tag = &html[s..s + len];
+        i = s + len;
+        if attr(tag, "rel").is_some_and(|r| r.eq_ignore_ascii_case("manifest")) {
+            if let Some(u) = attr(tag, "href").and_then(|h| absolute(&h.replace("&amp;", "&"), origin)) {
+                out.push(u);
+            }
+        }
+    }
+    out.truncate(2);
+    out
+}
+
+/// Icons listed in a web app manifest, resolved against the manifest's URL.
+fn manifest_icons(json: &str, manifest_url: &str, origin: &str) -> Vec<(u32, String)> {
+    let Ok(v) = serde_json::from_str::<serde_json::Value>(json) else { return Vec::new() };
+    let base_dir = manifest_url.rsplit_once('/').map(|(d, _)| d).unwrap_or(origin);
+    let mut out = Vec::new();
+    for icon in v.get("icons").and_then(|i| i.as_array()).into_iter().flatten() {
+        let Some(src) = icon.get("src").and_then(|s| s.as_str()) else { continue };
+        // "monochrome" icons are meant to be recoloured; skip them.
+        if icon.get("purpose").and_then(|p| p.as_str()).is_some_and(|p| p.contains("monochrome")) {
+            continue;
+        }
+        let size = icon
+            .get("sizes")
+            .and_then(|s| s.as_str())
+            .and_then(|s| s.split_whitespace().filter_map(|x| x.split('x').next()?.parse::<u32>().ok()).max())
+            .unwrap_or(192);
+        let url = if src.starts_with('/') || src.starts_with("https://") || src.starts_with("//") {
+            absolute(src, origin)
+        } else if !src.contains(':') {
+            Some(format!("{base_dir}/{src}"))
+        } else {
+            None
+        };
+        if let Some(u) = url {
+            out.push((size.min(1024), u));
+        }
+    }
+    out
 }
 
 /// `<link rel="...icon..." href=... sizes=...>` tags, scored by size.
@@ -210,5 +316,8 @@ mod tests {
         assert_eq!(v, vec![(32, "https://www.x.com/favicon.ico".into()), (192, "https://cdn.x.com/i192.png".into()), (180, "https://www.x.com/apple.png".into())]);
         assert_eq!(origin("youtube-tv").unwrap(), "https://www.youtube.com");
         assert_eq!(origin("https://app.plex.tv/desktop").unwrap(), "https://app.plex.tv");
+        let m = r#"{"icons":[{"src":"icons/i512.png","sizes":"512x512"},{"src":"/m.png","sizes":"96x96","purpose":"monochrome"}]}"#;
+        assert_eq!(manifest_icons(m, "https://www.x.com/static/manifest.json", "https://www.x.com"), vec![(512, "https://www.x.com/static/icons/i512.png".into())]);
+        assert_eq!(manifest_links(r#"<link rel="manifest" href="/manifest.json">"#, "https://www.x.com"), vec!["https://www.x.com/manifest.json".to_string()]);
     }
 }
