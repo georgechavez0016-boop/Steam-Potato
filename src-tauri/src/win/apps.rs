@@ -98,7 +98,7 @@ pub fn pin_tiles(pins: &[Pin]) -> Vec<Tile> {
 #[derive(Clone, Debug, Serialize)]
 pub struct Pickable {
     pub name: String,
-    /// A Start-menu AppID, or `builtin:N` for one of Steam Potato's own default pins.
+    /// A Start-menu AppID, or `builtin:N` for one of Steamed Potato's own default pins.
     pub id: String,
     pub pinned: bool,
 }

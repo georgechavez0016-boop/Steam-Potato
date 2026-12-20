@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Steam Potato",
+  "productName": "Steamed Potato",
   "version": "0.1.0",
-  "identifier": "io.github.steampotato",
+  "identifier": "io.github.steamedpotato",
   "build": {
     "frontendDist": "../ui"
   },
@@ -11,7 +11,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Steam Potato",
+        "title": "Steamed Potato",
         "url": "index.html",
         "fullscreen": true,
         "decorations": false,
@@ -21,7 +21,7 @@
       },
       {
         "label": "osk",
-        "title": "Steam Potato keyboard",
+        "title": "Steamed Potato keyboard",
         "url": "keyboard.html",
         "decorations": false,
         "visible": false,

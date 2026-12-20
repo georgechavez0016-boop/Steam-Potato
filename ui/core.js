@@ -1,4 +1,4 @@
-// Steam Potato menu. The controller is read in Rust; this page gets "pad"
+// Steamed Potato menu. The controller is read in Rust; this page gets "pad"
 // events (button names) and moves an amber focus ring between widgets.
 "use strict";
 

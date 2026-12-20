@@ -6,6 +6,7 @@ mod config;
 mod input;
 mod log;
 mod memory;
+mod migrate;
 mod state;
 mod win;
 
@@ -390,6 +391,8 @@ async fn wake_report() -> Value {
 }
 
 fn main() {
+    // Before the log, settings or any web view open the folders.
+    migrate::carry_over_old_folders();
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|_app, _args, _cwd| {
             // Starting it again just opens the menu.
@@ -400,7 +403,7 @@ fn main() {
         .on_window_event(on_window_event);
     with_commands(builder)
         .run(tauri::generate_context!())
-        .expect("error while running Steam Potato");
+        .expect("error while running Steamed Potato");
 }
 
 fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
@@ -417,6 +420,8 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
             }
             // Kept as a backup in case something removes the task.
             let _ = handle.autolaunch().enable();
+            // Entries made under the old "Steam Potato" name.
+            win::startup::remove_old_name_entries();
         }
     });
     let up = unsafe { windows::Win32::System::SystemInformation::GetTickCount64() } / 1000;
@@ -433,11 +438,11 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
 /// The tray icon: Open menu and Quit.
 fn build_tray(app: &mut tauri::App) -> tauri::Result<()> {
     let open = MenuItem::with_id(app, "open", "Open menu", true, None::<&str>)?;
-    let quit = MenuItem::with_id(app, "quit", "Quit Steam Potato", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", "Quit Steamed Potato", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&open, &quit])?;
     TrayIconBuilder::new()
         .icon(app.default_window_icon().cloned().expect("icon"))
-        .tooltip("Steam Potato: hold Back + Start for the menu")
+        .tooltip("Steamed Potato: hold Back + Start for the menu")
         .menu(&menu)
         .on_menu_event(|app, ev| match ev.id().as_ref() {
             "open" => {

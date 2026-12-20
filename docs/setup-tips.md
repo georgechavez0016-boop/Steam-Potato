@@ -2,7 +2,7 @@
 
 ## Waking the PC with a controller
 
-Steam Potato can wake a sleeping PC when you press the controller's Home
+Steamed Potato can wake a sleeping PC when you press the controller's Home
 button, but whether that works depends on how the controller connects:
 
 - **USB receiver or dongle (works best).** Tested on George's PC with the
@@ -28,7 +28,7 @@ allowed to wake it.
 
 If joining a voice channel in the Discord tab hangs at **DTLS Connecting**
 (and it does the same in a normal browser), the PC's network is the cause,
-not Steam Potato. On George's PC, **flushing the DNS cache** fixed it: open
+not Steamed Potato. On George's PC, **flushing the DNS cache** fixed it: open
 Command Prompt and run `ipconfig /flushdns`, then rejoin the call. If that
 doesn't help, try with any VPN turned off.
 
@@ -38,11 +38,11 @@ With Steam running and no game or Big Picture open, Steam applies its
 **Desktop Layout** to the controller. In that layout a long press of Start
 switches between two action sets, "Desktop" and "Gamepad", and Steam shows an
 **Action Set Activated** pop-up each time. Holding Back + Start to open or hide
-Steam Potato is also a long press of Start, so it flips the set too, and the
+Steamed Potato is also a long press of Start, so it flips the set too, and the
 controller can be left in "Gamepad" on the desktop.
 
-It's harmless, and Steam Potato still reads the controller normally. To stop it:
+It's harmless, and Steamed Potato still reads the controller normally. To stop it:
 Steam > Settings > Controller > **Desktop Layout** > Edit, find the Start
 button's long-press action ("Change action set" or similar), and remove it.
-Or change Steam Potato's combo in `%APPDATA%\SteamPotato\config.json` to
+Or change Steamed Potato's combo in `%APPDATA%\SteamedPotato\config.json` to
 buttons without a long-press action.

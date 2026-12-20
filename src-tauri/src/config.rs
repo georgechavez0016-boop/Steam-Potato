@@ -1,4 +1,4 @@
-//! User settings, stored as JSON in %APPDATA%\SteamPotato\config.json.
+//! User settings, stored as JSON in %APPDATA%\SteamedPotato\config.json.
 
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -37,7 +37,7 @@ impl Default for Pin {
 #[serde(default)]
 pub struct Service {
     pub name: String,
-    /// `youtube-tv` opens YouTube's TV layout inside Steam Potato; anything else is a URL.
+    /// `youtube-tv` opens YouTube's TV layout inside Steamed Potato; anything else is a URL.
     pub url: String,
     /// Optional Start-menu app name to prefer when installed (e.g. "Netflix").
     pub app: String,
@@ -112,7 +112,7 @@ impl Default for Config {
 
 pub fn dir() -> PathBuf {
     let base = std::env::var_os("APPDATA").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
-    base.join("SteamPotato")
+    base.join("SteamedPotato")
 }
 
 fn path() -> PathBuf {

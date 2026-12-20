@@ -1,4 +1,4 @@
-# Steam Potato
+# Steamed Potato
 
 A gamepad-first menu for Windows PCs on living-room TVs.
 
@@ -9,6 +9,10 @@ pair Bluetooth controllers, sleep or shut down, use Discord, and open
 streaming apps. It steps aside whenever Steam Big Picture is open.
 
 **Status:** early development, not ready to use yet.
+
+Formerly called Steam Potato. The first start under the new name moves the
+old settings and log folders (`%APPDATA%\SteamPotato`, `%LOCALAPPDATA%\SteamPotato`)
+to `SteamedPotato` and removes the old-named sign-in task and Run entry.
 
 ## Planned for v1
 
