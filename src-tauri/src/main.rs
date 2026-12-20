@@ -309,114 +309,124 @@ async fn wake_report() -> Value {
 }
 
 fn main() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|_app, _args, _cwd| {
             // Starting it again just opens the menu.
             actions::show_menu();
         }))
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec!["--startup"])))
-        .setup(|app| {
-            state::init(app.handle().clone());
-
-            // Open at sign-in, as George asked. Users can turn it off in Windows' Startup apps.
-            // Re-register every start so the entry points at this copy of the exe
-            // (a newer preview unzipped elsewhere used to keep starting the old one).
-            let auto = app.autolaunch();
-            let _ = auto.enable();
-
-            let open = MenuItem::with_id(app, "open", "Open menu", true, None::<&str>)?;
-            let quit = MenuItem::with_id(app, "quit", "Quit Steam Potato", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&open, &quit])?;
-            TrayIconBuilder::new()
-                .icon(app.default_window_icon().cloned().expect("icon"))
-                .tooltip("Steam Potato: hold Back + Start for the menu")
-                .menu(&menu)
-                .on_menu_event(|app, ev| match ev.id().as_ref() {
-                    "open" => actions::show_menu(),
-                    "quit" => app.exit(0),
-                    _ => {}
-                })
-                .build(app)?;
-
-            apps::warm_up();
-            input::spawn();
-            actions::watch_big_picture();
-
-            // Starting with Windows: open into the menu unless Big Picture already has the screen.
-            let startup = std::env::args().any(|a| a == "--startup");
-            std::thread::spawn(move || {
-                std::thread::sleep(std::time::Duration::from_millis(if startup { 1500 } else { 200 }));
-                if !state::big_picture() {
-                    actions::show_menu();
-                }
-                if let Some(why) = config::load_error() {
-                    actions::toast("Settings file has a mistake", &format!("Using default settings. {why}"));
-                }
-            });
-            Ok(())
-        })
-        .on_window_event(|window, event| {
-            // Closing the menu window hides it; the app keeps running in the tray.
-            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-                if window.label() == "main" {
-                    api.prevent_close();
-                    actions::hide_menu(true);
-                }
-            }
-            // The menu came back by Alt+Tab, the taskbar or a click: the
-            // controller should drive it, same as after Back + Start.
-            if let tauri::WindowEvent::Focused(true) = event {
-                if actions::just_hidden() {
-                    return;
-                }
-                if window.label() == "main" {
-                    memory::menu_asleep(false);
-                }
-                if window.label() == "main" && matches!(state::mode(), state::Mode::Hidden | state::Mode::Mouse) {
-                    state::set_mode(state::Mode::Menu);
-                    state::emit_main("shown", serde_json::json!({}));
-                }
-            }
-        })
-        .invoke_handler(tauri::generate_handler![
-            get_state,
-            pin_tiles,
-            launch_pin,
-            hide_menu,
-            now_playing_close,
-            list_windows,
-            focus_window,
-            close_window,
-            list_displays,
-            display_change,
-            keep_display,
-            revert_display,
-            set_hdr,
-            minimize_window,
-            kill_window,
-            mouse_mode,
-            set_pointer,
-            open_keyboard,
-            close_keyboard,
-            osk_type,
-            osk_key,
-            get_volume,
-            set_volume,
-            set_mute,
-            list_outputs,
-            set_output,
-            power_action,
-            bt_scan,
-            bt_pair,
-            discord_show,
-            discord_hide,
-            discord_key,
-            service_tiles,
-            open_service,
-            open_cast,
-            ambient_art,
-            wake_report,
-        ])
+        .setup(|app| setup(app))
+        .on_window_event(on_window_event);
+    with_commands(builder)
         .run(tauri::generate_context!())
         .expect("error while running Steam Potato");
+}
+
+fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
+    state::init(app.handle().clone());
+    // Open at sign-in, as George asked. Users can turn it off in Windows' Startup apps.
+    // Re-register every start so the entry points at this copy of the exe
+    // (a newer preview unzipped elsewhere used to keep starting the old one).
+    let _ = app.autolaunch().enable();
+    build_tray(app)?;
+    apps::warm_up();
+    input::spawn();
+    actions::watch_big_picture();
+    open_at_start(std::env::args().any(|a| a == "--startup"));
+    Ok(())
+}
+
+/// The tray icon: Open menu and Quit.
+fn build_tray(app: &mut tauri::App) -> tauri::Result<()> {
+    let open = MenuItem::with_id(app, "open", "Open menu", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", "Quit Steam Potato", true, None::<&str>)?;
+    let menu = Menu::with_items(app, &[&open, &quit])?;
+    TrayIconBuilder::new()
+        .icon(app.default_window_icon().cloned().expect("icon"))
+        .tooltip("Steam Potato: hold Back + Start for the menu")
+        .menu(&menu)
+        .on_menu_event(|app, ev| match ev.id().as_ref() {
+            "open" => actions::show_menu(),
+            "quit" => app.exit(0),
+            _ => {}
+        })
+        .build(app)?;
+    Ok(())
+}
+
+/// Starting with Windows: open into the menu unless Big Picture already has the screen.
+fn open_at_start(startup: bool) {
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(if startup { 1500 } else { 200 }));
+        if !state::big_picture() {
+            actions::show_menu();
+        }
+        if let Some(why) = config::load_error() {
+            actions::toast("Settings file has a mistake", &format!("Using default settings. {why}"));
+        }
+    });
+}
+
+fn on_window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
+    let main = window.label() == "main";
+    match event {
+        // Closing the menu window hides it; the app keeps running in the tray.
+        tauri::WindowEvent::CloseRequested { api, .. } if main => {
+            api.prevent_close();
+            actions::hide_menu(true);
+        }
+        // The menu came back by Alt+Tab, the taskbar or a click: the
+        // controller should drive it, same as after Back + Start.
+        tauri::WindowEvent::Focused(true) if main && !actions::just_hidden() => {
+            memory::menu_asleep(false);
+            if matches!(state::mode(), state::Mode::Hidden | state::Mode::Mouse) {
+                state::set_mode(state::Mode::Menu);
+                state::emit_main("shown", serde_json::json!({}));
+            }
+        }
+        _ => {}
+    }
+}
+
+/// Every command the menu's JavaScript can call.
+fn with_commands(b: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
+    b.invoke_handler(tauri::generate_handler![
+        get_state,
+        pin_tiles,
+        launch_pin,
+        hide_menu,
+        now_playing_close,
+        list_windows,
+        focus_window,
+        close_window,
+        list_displays,
+        display_change,
+        keep_display,
+        revert_display,
+        set_hdr,
+        minimize_window,
+        kill_window,
+        mouse_mode,
+        set_pointer,
+        open_keyboard,
+        close_keyboard,
+        osk_type,
+        osk_key,
+        get_volume,
+        set_volume,
+        set_mute,
+        list_outputs,
+        set_output,
+        power_action,
+        bt_scan,
+        bt_pair,
+        discord_show,
+        discord_hide,
+        discord_key,
+        service_tiles,
+        open_service,
+        open_cast,
+        ambient_art,
+        wake_report,
+    ])
 }
