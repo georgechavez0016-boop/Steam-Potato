@@ -6,6 +6,8 @@
 // and its data-index as a number.
 const ACTIONS = {
   "pin": (n, i) => invoke("launch_pin", { index: i }),
+  "pin-add": () => openPicker(),
+  "pick": (n) => pickApp(n),
   "service": (n, i) => invoke("open_service", { index: i }),
   "np-resume": () => invoke("hide_menu", { resume: true }),
   "np-close": async () => { await invoke("now_playing_close", { force: false }); note("Asked it to close"); },
@@ -130,7 +132,7 @@ const PAD = {
   up: onDirection, down: onDirection, left: onDirection, right: onDirection,
   a: () => activate(ui.focus),
   b: () => back(),
-  x: () => minimizeFocused(),
+  x: () => { minimizeFocused(); unpinFocused(); },
   lb: () => { if (canSwitchTab()) cycleTab(-1); },
   rb: () => { if (canSwitchTab()) cycleTab(1); },
 };

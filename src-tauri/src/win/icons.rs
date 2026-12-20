@@ -29,6 +29,11 @@ pub fn for_path(path: &str) -> Icon {
     icon
 }
 
+/// A smaller icon that isn't kept in the cache, for long lists like the app picker.
+pub fn uncached(path: &str, size: i32) -> Icon {
+    unsafe { load(path, size) }.unwrap_or_default()
+}
+
 unsafe fn load(path: &str, size: i32) -> Option<Icon> {
     let item: IShellItemImageFactory = SHCreateItemFromParsingName(PCWSTR(HSTRING::from(path).as_ptr()), None).ok()?;
     let hbmp = item.GetImage(SIZE { cx: size, cy: size }, SIIGBF_ICONONLY | SIIGBF_BIGGERSIZEOK).ok()?;

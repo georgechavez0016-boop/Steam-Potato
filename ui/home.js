@@ -77,12 +77,28 @@ function tile(t, i, kind) {
   else face.append(el("span", { class: "letter" }, (t.name || "?").slice(0, 1).toUpperCase()));
   return el("button", { class: "tile f", "data-act": kind, "data-index": String(i) }, face, el("span", { class: "tile-name" }, t.name));
 }
-async function loadPins() {
+// The last square on Home: opens the app picker.
+function addTile() {
+  return el("button", { class: "tile add f", "data-act": "pin-add" },
+    el("span", { class: "tile-face" }, icon("plus")), el("span", { class: "tile-name" }, "Pin an app"));
+}
+// Which Home tile to keep the focus on when the tiles are redrawn.
+function tileKey(n) { return n && (n.dataset.act === "pin-add" ? "add" : n.dataset.index); }
+function findTile(key, box = $("#pins")) {
+  const tiles = $$(".tile", box);
+  return key === "add" ? $('[data-act="pin-add"]', box) : $(`[data-index="${key}"]`, box) || tiles[tiles.length - 1];
+}
+async function loadPins(focusKey) {
   const pins = (await invoke("pin_tiles")) || [];
   const box = $("#pins");
-  const keep = ui.focus && box.contains(ui.focus) ? ui.focus.dataset.index : null;
-  box.replaceChildren(...pins.map((t, i) => tile(t, i, "pin")));
-  if (keep != null) { ui.focus = null; const n = $(`[data-index="${keep}"]`, box); if (n) setFocus(n); }
+  const was = ui.layer ? ui.lastFocus.home : ui.focus;
+  const key = focusKey ?? (was && box.contains(was) ? tileKey(was) : null);
+  box.replaceChildren(...pins.map((t, i) => tile(t, i, "pin")), addTile());
+  if (key != null) {
+    // Under a sheet, only remember it; the focus comes back when the sheet closes.
+    if (ui.layer) ui.lastFocus.home = findTile(key, box);
+    else { ui.focus = null; setFocus(findTile(key, box)); }
+  }
   ensureFocus();
 }
 function tick() {
@@ -150,3 +166,57 @@ function showArt() {
   on.classList.add("show"); off.classList.remove("show");
 }
 function stopAmbient() { clearInterval(ambientTimer); closeLayer(); }
+
+// ---------- Pin an app ----------
+// A full-screen sheet of Start-menu apps (and any of our own pins that were
+// taken off). Icons load a few at a time so the sheet opens straight away.
+let pickToken = 0;
+async function openPicker() {
+  const token = ++pickToken;
+  $("#pick-list").replaceChildren(el("div", { class: "empty-note" }, "Reading your apps…"));
+  openLayer("pin-picker");
+  const apps = (await invoke("pickable_apps")) || [];
+  if (token !== pickToken || ui.layer !== "pin-picker") return;
+  $("#pick-list").replaceChildren(...(apps.length ? apps.map(pickItem) : [el("div", { class: "empty-note" }, "No apps found in the Start menu.")]));
+  ui.focus = null; ensureFocus();
+  loadPickIcons($$("#pick-list .pick"), token);
+}
+function pickItem(a) {
+  const face = el("span", { class: "pick-face" }, el("span", { class: "letter" }, (a.name || "?").slice(0, 1).toUpperCase()));
+  const n = el("button", { class: "pick f" + (a.pinned ? " pinned" : ""), "data-act": "pick", "data-id": a.id },
+    face, el("span", { class: "pick-name" }, a.name));
+  if (a.pinned) n.append(el("span", { class: "pick-tag" }, "On Home"));
+  return n;
+}
+async function loadPickIcons(items, token) {
+  for (let i = 0; i < items.length; i += 12) {
+    const batch = items.slice(i, i + 12);
+    const icons = (await invoke("pickable_icons", { ids: batch.map((n) => n.dataset.id) })) || [];
+    if (token !== pickToken || ui.layer !== "pin-picker") return;
+    batch.forEach((n, j) => {
+      const ic = icons[j];
+      if (!ic || !ic.png) return;
+      const face = $(".pick-face", n);
+      face.replaceChildren(el("img", { src: ic.png, alt: "" }));
+      if (ic.tint) face.style.background = ic.tint;
+    });
+  }
+}
+async function pickApp(n) {
+  if (n.classList.contains("pinned")) { note("Already on Home"); return; }
+  const name = $(".pick-name", n).textContent;
+  if (!(await invoke("pin_app", { id: n.dataset.id }))) { note("Couldn't pin that one"); return; }
+  n.classList.add("pinned"); n.append(el("span", { class: "pick-tag" }, "On Home"));
+  await loadPins();
+  note(`Pinned ${name} to Home`);
+}
+// X on a Home tile takes it off Home.
+async function unpinFocused() {
+  const n = ui.focus;
+  if (ui.tab !== "home" || ui.layer || !n || n.dataset.act !== "pin") return;
+  const name = await invoke("unpin", { index: Number(n.dataset.index) });
+  if (name == null) return;
+  // Land on the tile that moved into its place.
+  await loadPins(n.dataset.index);
+  note(`Took ${name} off Home. Pin an app brings it back.`);
+}

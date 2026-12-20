@@ -92,6 +92,67 @@ pub fn pin_tiles(pins: &[Pin]) -> Vec<Tile> {
         .collect()
 }
 
+/// An app the user can pin, for the "Pin an app" picker.
+#[derive(Clone, Debug, Serialize)]
+pub struct Pickable {
+    pub name: String,
+    /// A Start-menu AppID, or `builtin:N` for one of Steam Potato's own default pins.
+    pub id: String,
+    pub pinned: bool,
+}
+
+/// Start-menu entries that aren't apps someone would pin.
+fn is_clutter(name: &str, id: &str) -> bool {
+    let n = name.to_lowercase();
+    id.starts_with("http") || ["uninstall", "readme", "read me", "release notes", "documentation", "help", "website"].iter().any(|w| n.contains(w))
+}
+
+/// Everything that can be pinned: our own defaults that were unpinned, then
+/// Start-menu apps A to Z, each marked if it is pinned already.
+pub fn pickable(pins: &[Pin]) -> Vec<Pickable> {
+    let pinned = |target: &str| pins.iter().any(|p| p.target.eq_ignore_ascii_case(target));
+    let mut out: Vec<Pickable> = crate::config::Config::default()
+        .pins
+        .iter()
+        .enumerate()
+        .filter(|(_, p)| !pinned(&p.target))
+        .map(|(i, p)| Pickable { name: p.name.clone(), id: format!("builtin:{i}"), pinned: false })
+        .collect();
+    let mut apps: Vec<Pickable> = START_APPS
+        .get_or_init(read_start_apps)
+        .iter()
+        .filter(|(n, id)| !n.is_empty() && !is_clutter(n, id))
+        .map(|(n, id)| Pickable { name: n.clone(), id: id.clone(), pinned: pinned(&app_target(id)) })
+        .collect();
+    apps.sort_by_key(|a| a.name.to_lowercase());
+    apps.dedup_by(|a, b| a.id == b.id);
+    out.extend(apps);
+    out
+}
+
+fn app_target(id: &str) -> String {
+    format!("shell:AppsFolder\\{id}")
+}
+
+/// A small icon for a picker entry.
+pub fn pickable_icon(id: &str) -> icons::Icon {
+    if let Some(i) = id.strip_prefix("builtin:").and_then(|i| i.parse::<usize>().ok()) {
+        let defaults = crate::config::Config::default().pins;
+        return defaults.get(i).and_then(icon_source).map(|s| icons::uncached(&s, 96)).unwrap_or_default();
+    }
+    icons::uncached(&app_target(id), 96)
+}
+
+/// The pin for a picker entry, if the entry exists.
+pub fn pin_for(id: &str) -> Option<Pin> {
+    if let Some(i) = id.strip_prefix("builtin:").and_then(|i| i.parse::<usize>().ok()) {
+        return crate::config::Config::default().pins.get(i).cloned();
+    }
+    let apps = START_APPS.get_or_init(read_start_apps);
+    let (name, _) = apps.iter().find(|(_, a)| a == id)?;
+    Some(Pin { name: name.clone(), target: app_target(id), ..Default::default() })
+}
+
 pub fn service_tiles(services: &[Service]) -> Vec<Tile> {
     services
         .iter()

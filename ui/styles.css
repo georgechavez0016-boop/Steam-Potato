@@ -89,6 +89,10 @@ nav.places { display: flex; align-items: center; gap: 8px; }
 .tile-face { width: 240px; height: 240px; border-radius: 40px; background: var(--raised); display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .tile-face img { width: 112px; height: 112px; object-fit: contain; }
 .tile-face .letter { font-family: var(--display); font-size: 96px; font-weight: 600; color: var(--text-2); }
+#pins { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 20px; margin: -20px; }
+#pins::-webkit-scrollbar { display: none; }
+.tile { flex: none; }
+.tile.add .tile-face { background: transparent; border: 4px dashed var(--border); box-sizing: border-box; }
 .tile-name { font-size: 26px; color: var(--text-2); text-align: center; }
 .tile.focused .tile-name { color: var(--text); font-weight: 600; }
 
@@ -223,3 +227,16 @@ body.asleep #scene *, body.calm #scene *, body.asleep .brand-mark *, body.calm .
 .confirm-card .hint { font-size: 22px; color: var(--text-3); }
 /* Rows in these lists span the popover, so "Now" / "On" sit at the right edge. */
 #pop-display .menu-item, #out-list .menu-item { width: 100%; }
+
+/* Pin an app */
+.pick-grid { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: grid; grid-template-columns: repeat(auto-fill, 216px); gap: 36px 32px; align-content: start; padding: 16px; margin: -16px; }
+.pick-grid::-webkit-scrollbar { display: none; }
+.pick { display: flex; flex-direction: column; align-items: center; gap: 14px; width: 216px; background: none; border: 0; color: inherit; font: inherit; position: relative; }
+.pick-face { width: 144px; height: 144px; border-radius: 30px; background: var(--raised); display: flex; align-items: center; justify-content: center; }
+.pick-face img { width: 80px; height: 80px; object-fit: contain; }
+.pick-face .letter { font-family: var(--display); font-size: 60px; font-weight: 600; color: var(--text-2); }
+.pick-name { font-size: 22px; color: var(--text-2); text-align: center; line-height: 1.25; max-height: 2.5em; overflow: hidden; }
+.pick.focused { outline: none; }
+.pick.focused .pick-face { outline: 6px solid var(--focus); outline-offset: 6px; }
+.pick.focused .pick-name { color: var(--text); font-weight: 600; }
+.pick-tag { position: absolute; top: 0; right: 24px; font-size: 22px; padding: 2px 12px; border-radius: 999px; background: var(--good); color: var(--bg); font-weight: 600; }

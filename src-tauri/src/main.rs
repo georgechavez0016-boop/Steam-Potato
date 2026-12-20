@@ -42,6 +42,42 @@ async fn pin_tiles() -> Value {
 }
 
 #[tauri::command]
+async fn pickable_apps() -> Value {
+    json!(apps::pickable(&state::config().pins))
+}
+
+#[tauri::command]
+async fn pickable_icons(ids: Vec<String>) -> Value {
+    json!(ids.iter().map(|id| apps::pickable_icon(id)).collect::<Vec<_>>())
+}
+
+/// Pin a picker entry to Home, at the end. False if it's unknown or already pinned.
+#[tauri::command]
+async fn pin_app(id: String) -> bool {
+    let Some(pin) = apps::pin_for(&id) else { return false };
+    let mut added = false;
+    state::update_config(|c| {
+        if !c.pins.iter().any(|p| p.target.eq_ignore_ascii_case(&pin.target)) {
+            c.pins.push(pin);
+            added = true;
+        }
+    });
+    added
+}
+
+/// Take a tile off Home. Returns its name, or null if there was no such tile.
+#[tauri::command]
+async fn unpin(index: usize) -> Option<String> {
+    let mut name = None;
+    state::update_config(|c| {
+        if index < c.pins.len() {
+            name = Some(c.pins.remove(index).name);
+        }
+    });
+    name
+}
+
+#[tauri::command]
 async fn launch_pin(index: usize) -> bool {
     let cfg = state::config();
     let Some(pin) = cfg.pins.get(index) else { return false };
@@ -394,6 +430,10 @@ fn with_commands(b: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
         get_state,
         pin_tiles,
         launch_pin,
+        pickable_apps,
+        pickable_icons,
+        pin_app,
+        unpin,
         hide_menu,
         now_playing_close,
         list_windows,

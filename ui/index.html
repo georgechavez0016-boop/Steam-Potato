@@ -97,7 +97,7 @@
       <button class="dock-btn f" data-act="pair"><span class="circle" data-icon="bluetooth"></span><span class="dock-label">Pair</span></button>
       <button class="dock-btn f" data-act="power" id="dock-power"><span class="circle" data-icon="power"></span><span class="dock-label">Power</span></button>
     </nav>
-    <div class="legend" id="legend"><span><b>A</b> Open</span><span><b>B</b> Hide menu</span></div>
+    <div class="legend" id="legend"><span><b>A</b> Open</span><span><b>B</b> Hide menu</span><span id="legend-x" hidden><b>X</b> Unpin</span></div>
   </footer>
 
   <!-- Popovers -->
@@ -164,6 +164,12 @@
         <div>Pairing uses a controller you already have connected. No mouse or keyboard needed.</div>
       </div>
     </div>
+  </section>
+
+  <!-- Pin an app -->
+  <section class="layer" id="pin-picker" aria-label="Pin an app">
+    <div class="layer-head"><span class="kbd">B</span><h1>Pin an app</h1><span class="sub" id="pick-status">A pins it to Home. X on a Home tile takes it off.</span></div>
+    <div class="pick-grid" id="pick-list"></div>
   </section>
 
   <!-- Ambient mode -->
