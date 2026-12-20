@@ -1,14 +1,26 @@
-//! Moving over from the old name. Up to preview 35 the app was "Steam Potato"
+//! Moving over from the old name. Up to preview 36 the app was "Steam Potato"
 //! and kept its files in %APPDATA%\SteamPotato (settings) and
 //! %LOCALAPPDATA%\SteamPotato (log, Discord sign-in, site icons). On the first
 //! start under the new name, those folders move to ...\SteamedPotato so
 //! settings, pins and the Discord sign-in carry over. Runs before anything
-//! else touches either folder.
+//! else touches either folder. It also removes the old-named startup entries
+//! (the sign-in task that early previews made, and the "Steam Potato" Run value);
+//! the app now starts only through its own Run value.
 
+use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 
 const OLD_DIR: &str = "SteamPotato";
 const NEW_DIR: &str = "SteamedPotato";
+
+// Startup entries this app made before the rename (preview 36 and earlier).
+const OLD_TASK_NAME: &str = "Steam Potato menu at sign-in";
+const OLD_RUN_VALUE: &str = "Steam Potato";
+// The preview zips shipped it as "Steam Potato.exe"; a cargo build names it steam-potato.exe.
+const OLD_EXES: [&str; 2] = ["steam potato.exe", "steam-potato.exe"];
+const RUN_KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 pub fn carry_over_old_folders() {
     let mut notes = Vec::new();
@@ -67,4 +79,33 @@ fn copy_tree(from: &Path, to: &Path) -> usize {
         }
     }
     skipped
+}
+
+/// Removes the sign-in task and Run value that this app made under its old
+/// name, but only when they start our old exe ("Steam Potato.exe" or steam-potato.exe). The
+/// separate "Steam Potato Launcher" app and its entries are never touched.
+pub fn remove_old_name_entries() {
+    if let Some(xml) = run_quiet("schtasks", &["/Query", "/TN", OLD_TASK_NAME, "/XML"]) {
+        if starts_old_exe(&xml) && run_quiet("schtasks", &["/Delete", "/TN", OLD_TASK_NAME, "/F"]).is_some() {
+            crate::log::line("rename: removed the old sign-in task");
+        }
+    }
+    if let Some(out) = run_quiet("reg", &["query", RUN_KEY, "/v", OLD_RUN_VALUE]) {
+        if starts_old_exe(&out) && run_quiet("reg", &["delete", RUN_KEY, "/v", OLD_RUN_VALUE, "/f"]).is_some() {
+            crate::log::line("rename: removed the old Run value");
+        }
+    }
+}
+
+/// True if the text names our old exe as a whole file name (after a backslash),
+/// so "Steam Potato Launcher.exe" or "my-steam-potato.exe" don't count.
+fn starts_old_exe(text: &str) -> bool {
+    let lower = text.replace('\0', "").to_lowercase();
+    OLD_EXES.iter().any(|exe| lower.contains(&format!("\\{exe}")))
+}
+
+/// Runs a console tool with no window; Some(stdout) if it succeeded.
+fn run_quiet(cmd: &str, args: &[&str]) -> Option<String> {
+    let out = Command::new(cmd).args(args).creation_flags(CREATE_NO_WINDOW).output().ok()?;
+    out.status.success().then(|| String::from_utf8_lossy(&out.stdout).into_owned())
 }

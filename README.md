@@ -12,7 +12,7 @@ streaming apps. It steps aside whenever Steam Big Picture is open.
 
 Formerly called Steam Potato. The first start under the new name moves the
 old settings and log folders (`%APPDATA%\SteamPotato`, `%LOCALAPPDATA%\SteamPotato`)
-to `SteamedPotato` and removes the old-named sign-in task and Run entry.
+to `SteamedPotato` and removes the old-named Run entry (and any old sign-in task).
 
 ## Planned for v1
 
