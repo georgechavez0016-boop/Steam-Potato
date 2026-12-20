@@ -83,7 +83,7 @@ pub fn show_menu() {
             wins::force_show(h);
         }
         let front = main_hwnd().is_some_and(wins::force_focus);
-        let fg = wins::foreground().map(|w| w.exe).unwrap_or_default();
+        let fg = wins::foreground_label();
         crate::log::line(&format!("show_menu: in front={front} (foreground now: {fg})"));
         SHOWING.store(false, std::sync::atomic::Ordering::Relaxed);
         if front {
@@ -680,7 +680,25 @@ pub fn watch_big_picture() {
         // Was Big Picture in front at the last look before it closed?
         let mut was_in_use = false;
         let mut stale = 0u8;
+        let mut last_tick = std::time::SystemTime::now();
+        // Set when the PC wakes from sleep; cleared once the menu is shown.
+        let mut show_after_wake = false;
         loop {
+            // A long gap between two looks means the PC slept. On wake the menu
+            // comes to the front, as a console's home screen would, once the PC
+            // is unlocked (nothing can take the front over the lock screen).
+            let now = std::time::SystemTime::now();
+            if now.duration_since(last_tick).map_or(false, |d| d > Duration::from_secs(8)) {
+                crate::log::line("wake: PC was asleep; menu shows once unlocked");
+                show_after_wake = true;
+            }
+            last_tick = now;
+            if show_after_wake && !wins::session_locked() {
+                show_after_wake = false;
+                crate::log::line("wake: unlocked, showing the menu");
+                std::thread::sleep(Duration::from_millis(800));
+                show_menu();
+            }
             check_mode_matches_window(&mut stale);
             crate::memory::check_discord();
             let open = wins::find_title(BIG_PICTURE_TITLE);
