@@ -70,7 +70,9 @@ function holdTarget(b) {
   if (b === "a") return ui.focus && ui.focus.dataset.holdA ? ui.focus : null;
   if (b === "y") {
     if (ui.tab === "windows" && ui.focus && ui.focus.classList.contains("win-row")) return ui.focus;
-    if (ui.tab === "home" && !ui.layer && ui.nowPlaying) return $('[data-act="np-force"]');
+    // On a Home tile, Y switches Mouse mode instead (a tap, see onPadUp).
+    const onTile = ui.focus && ui.focus.dataset.act === "pin";
+    if (ui.tab === "home" && !ui.layer && ui.nowPlaying && !onTile) return $('[data-act="np-force"]');
   }
   return null;
 }
@@ -96,6 +98,8 @@ function onPadUp({ b, ms }) {
     note("Asked it to close");
     setTimeout(refreshWindows, 1200);
   }
+  // A tap of Y on a Home tile switches whether it opens in Mouse mode.
+  if (b === "y" && ms < 600 && ui.tab === "home" && !ui.layer && ui.focus && ui.focus.dataset.act === "pin") toggleTileMouse(ui.focus);
   if (b === "a" || b === "y") ui.holdFired = false;
 }
 

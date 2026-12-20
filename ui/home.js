@@ -76,6 +76,7 @@ function tile(t, i, kind) {
   const face = el("span", { class: "tile-face", style: `background:${t.tint || "#1F2733"}` });
   if (t.icon) face.append(el("img", { src: t.icon, alt: "" }));
   else face.append(el("span", { class: "letter" }, (t.name || "?").slice(0, 1).toUpperCase()));
+  if (t.mouse) face.append(el("span", { class: "mouse-badge", title: "Opens in Mouse mode" }, icon("badge")));
   return el("button", { class: "tile f", "data-act": kind, "data-index": String(i) }, face, el("span", { class: "tile-name" }, t.name));
 }
 // The last square on Home: opens the app picker.
@@ -220,4 +221,12 @@ async function unpinFocused() {
   // Land on the tile that moved into its place.
   await loadPins(n.dataset.index);
   note(`Took ${name} off Home. Pin an app brings it back.`);
+}
+
+// Y on a Home tile: switch "open in Mouse mode" for that app.
+async function toggleTileMouse(n) {
+  const on = await invoke("toggle_pin_mouse", { index: Number(n.dataset.index) });
+  if (on == null) return;
+  await loadPins(n.dataset.index);
+  note(on ? "Opens in Mouse mode: the controller drives the pointer" : "Opens normally: the controller goes to the app");
 }

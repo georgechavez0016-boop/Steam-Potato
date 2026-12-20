@@ -92,6 +92,9 @@ nav.places { display: flex; align-items: center; gap: 8px; }
 #pins { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 20px; margin: -20px; }
 #pins::-webkit-scrollbar { display: none; }
 .tile { flex: none; }
+.tile-face { position: relative; }
+/* Opens in Mouse mode: the dock's Mouse arrow in the tile's corner. */
+.mouse-badge { position: absolute; right: 14px; bottom: 14px; width: 48px; height: 48px; border-radius: 50%; background: var(--bg); border: 3px solid var(--border); display: flex; align-items: center; justify-content: center; box-sizing: border-box; }
 .tile.add .tile-face { background: transparent; border: 4px dashed var(--border); box-sizing: border-box; }
 .tile-name { font-size: 26px; color: var(--text-2); text-align: center; }
 .tile.focused .tile-name { color: var(--text); font-weight: 600; }

@@ -15,11 +15,21 @@ pub struct Pin {
     pub args: String,
     /// Where to read the icon from, if not from `target`.
     pub icon: String,
+    /// Open in Mouse mode (the pad drives the cursor). Unset means the
+    /// default: on, except for Big Picture and our Discord tab.
+    pub mouse: Option<bool>,
+}
+
+impl Pin {
+    /// Whether launching this pin turns on Mouse mode.
+    pub fn opens_in_mouse(&self) -> bool {
+        self.mouse.unwrap_or(!matches!(self.target.as_str(), "steam://open/bigpicture" | "discord:"))
+    }
 }
 
 impl Default for Pin {
     fn default() -> Self {
-        Pin { name: String::new(), target: String::new(), args: String::new(), icon: String::new() }
+        Pin { name: String::new(), target: String::new(), args: String::new(), icon: String::new(), mouse: None }
     }
 }
 

@@ -92,9 +92,30 @@ async fn launch_pin(index: usize) -> bool {
         }
         t => {
             actions::hide_menu(false);
-            apps::shell_open(t, &pin.args)
+            let ok = apps::shell_open(t, &pin.args);
+            // Most Windows apps need a mouse: the pad drives the cursor
+            // (per tile, Y switches it); Back + Start brings the menu back.
+            if ok && pin.opens_in_mouse() {
+                state::set_mode(state::Mode::Mouse);
+            }
+            ok
         }
     }
+}
+
+/// Y on a Home tile: switch whether it opens in Mouse mode. Returns the new
+/// setting, or null if there's no such tile.
+#[tauri::command]
+async fn toggle_pin_mouse(index: usize) -> Option<bool> {
+    let mut now = None;
+    state::update_config(|c| {
+        if let Some(p) = c.pins.get_mut(index) {
+            let on = !p.opens_in_mouse();
+            p.mouse = Some(on);
+            now = Some(on);
+        }
+    });
+    now
 }
 
 #[tauri::command]
@@ -439,6 +460,7 @@ fn with_commands(b: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
         get_state,
         pin_tiles,
         launch_pin,
+        toggle_pin_mouse,
         pickable_apps,
         pickable_icons,
         pin_app,

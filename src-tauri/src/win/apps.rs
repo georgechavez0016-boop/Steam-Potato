@@ -15,6 +15,8 @@ pub struct Tile {
     pub target: String,
     pub icon: String,
     pub tint: String,
+    /// Opens in Mouse mode (Home tiles; always false for Watch tiles).
+    pub mouse: bool,
 }
 
 /// Start-menu apps (name, AppUserModelID), read once in the background.
@@ -87,7 +89,7 @@ pub fn pin_tiles(pins: &[Pin]) -> Vec<Tile> {
     pins.iter()
         .map(|p| {
             let ic = icon_source(p).map(|s| icons::for_path(&s)).unwrap_or_default();
-            Tile { name: p.name.clone(), target: p.target.clone(), icon: ic.png, tint: ic.tint }
+            Tile { name: p.name.clone(), target: p.target.clone(), icon: ic.png, tint: ic.tint, mouse: p.opens_in_mouse() }
         })
         .collect()
 }
@@ -160,7 +162,7 @@ pub fn service_tiles(services: &[Service]) -> Vec<Tile> {
             // An installed app's own icon first, then the site's published logo.
             let ic = find_app(&s.app).map(|id| icons::for_path(&format!("shell:AppsFolder\\{id}"))).unwrap_or_default();
             if !ic.png.is_empty() {
-                return Tile { name: s.name.clone(), target: s.url.clone(), icon: ic.png, tint: ic.tint };
+                return Tile { name: s.name.clone(), target: s.url.clone(), icon: ic.png, tint: ic.tint, mouse: false };
             }
             let logo = super::siteicon::origin(&s.url).and_then(|o| {
                 let hit = super::siteicon::cached(&o);
@@ -170,7 +172,7 @@ pub fn service_tiles(services: &[Service]) -> Vec<Tile> {
                 }
                 hit
             });
-            Tile { name: s.name.clone(), target: s.url.clone(), icon: logo.unwrap_or_default(), tint: s.tint.clone() }
+            Tile { name: s.name.clone(), target: s.url.clone(), icon: logo.unwrap_or_default(), tint: s.tint.clone(), mouse: false }
         })
         .collect()
 }

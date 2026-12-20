@@ -42,6 +42,7 @@ const ICONS = {
   display: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#E9EDF2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="12.5" rx="2"/><path d="M8.5 20.5h7M12 16.5v4"/></svg>',
   power: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#E9EDF2" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg>',
   bolt: '<svg width="14" height="20" viewBox="0 0 18 22" fill="#6FD08C"><path d="M10 1 2 13h6l-1 8 9-12h-6l1-8z"/></svg>',
+  badge: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#E9EDF2" stroke-width="2" stroke-linejoin="round"><path d="M6 4l13 7.4-5.6 1.4L10.6 18.5z"/></svg>',
   plus: '<svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="#B8C1CC" stroke-width="1.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
   plug: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B8C1CC" stroke-width="2" stroke-linecap="round"><path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0zM12 18v4"/></svg>',
 };
@@ -102,6 +103,8 @@ function setFocus(n) {
   // "X Unpin" shows in the legend only while a pinned tile has the focus.
   const legendX = $("#legend-x");
   if (legendX) legendX.hidden = !(n && n.dataset.act === "pin");
+  const legendY = $("#legend-y");
+  if (legendY) legendY.hidden = !(n && n.dataset.act === "pin");
   Motion.focus(n, ui.snapRing);
   ui.snapRing = false;
 }
