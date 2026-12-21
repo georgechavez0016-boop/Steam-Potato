@@ -123,6 +123,7 @@ footer.dock-row { border-top: 2px solid #2A3240; padding-top: 20px; }
 b svg.shape, .kbd svg.shape { width: 0.9em; height: 0.9em; vertical-align: -0.1em; }
 #legend { position: absolute; left: 0; right: 0; bottom: -52px; justify-content: center; gap: 40px; padding: 0; }
 #legend span { white-space: nowrap; display: inline-flex; align-items: center; }
+#legend span[hidden] { display: none; } /* the rule above would otherwise show hidden hints */
 #legend b { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 34px; padding: 0 8px; box-sizing: border-box; border: 2px solid var(--border); border-radius: 999px; font-size: 18px; margin-right: 10px; background: var(--raised); }
 body[data-pad="steam"] #legend b { background: transparent; }
 
