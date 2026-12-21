@@ -65,8 +65,8 @@ things with a gamepad.
 - Set `SP_BUILD=preview-NN` in the environment when building a test build, or
   Settings > About shows "(dev build)".
 - Test builds were handed over as zips named `steamed-potato-preview-NN.zip`
-  (last one: **preview 53**, the Steam layout fix switch). Keep numbering
-  from 54 so George's notes line up.
+  (last one: **preview 54**, the Steam layout fix switch). Keep numbering
+  from 55 so George's notes line up.
 - Code standards (`.claude/code-standards.local.md`): files under 400 lines
   (Rust up to 600 soft / 800 hard), functions under 50 lines, complexity
   under 15.
@@ -159,8 +159,8 @@ Owner to-dos:
 Untested on real hardware:
 - Xbox and Switch pads (#9), pairing a second Bluetooth pad (#19).
 - Preview 52 (phone remote: LAN-only peers, "set network to Private" note).
-- Preview 53 (Steam layout fix switch): apply, Undo, and Steam coming back
-  on screen after the restart.
+- Preview 54 (Steam layout fix switch): apply, Undo and cancel passed on
+  George's PC in preview 53; 54 only changes where the menu lands after.
 - Installer: clean install, uninstall both ways, install over a preview (#30).
 - Two-week couch test (#31), footprint checks (#32).
 

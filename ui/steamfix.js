@@ -73,6 +73,10 @@ ACTIONS["steam-fix"] = async (n) => {
   steamFix.busy = false;
   steamFix.result = out.message || "Something went wrong.";
   if (out.status) steamFix.status = out.status;
+  // Steam's window took the front while it restarted; land back on this row
+  // so the result is the first thing on screen.
+  if (ui.layer !== "settings") await openSettings("steam");
+  else if (section !== "steam") showSection("steam");
   const row = $(".steamfix");
-  if (row) paintSteamFix(row);
+  if (row) { paintSteamFix(row); setFocus(row); }
 };

@@ -318,6 +318,8 @@ function settingsPad(b) {
   if (ui.layer !== "settings") return false;
   if (b === "start") { closeLayer(); return true; }
   if (b === "lb" || b === "rb") { stepSection(b === "rb" ? 1 : -1); return true; }
+  // Right from the list always lands on the section's first item, not the nearest one.
+  if (b === "right" && !inPane()) { focusPane(); return true; }
   const stepper = ui.focus && ui.focus.dataset.act === "set-step";
   if (stepper && (b === "left" || b === "right")) { changeSetting(ui.focus, b === "right" ? 1 : -1); return true; }
   if (b === "b" && inPane()) { steamFixCancel(); setFocus($(`.rail-item[data-section="${section}"]`)); return true; }

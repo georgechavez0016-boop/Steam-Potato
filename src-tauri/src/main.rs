@@ -465,10 +465,13 @@ async fn steam_fix_status() -> Value {
 #[tauri::command]
 async fn steam_fix(on: bool) -> Value {
     let out = tauri::async_runtime::spawn_blocking(move || win::steamfix::run(on)).await.unwrap_or_default();
+    // The menu comes back to show the result on the switch's row. With Big
+    // Picture open the menu stays out of its way, so say it in a pop-up.
     if out.restarted && !state::big_picture() {
         actions::show_menu();
+    } else {
+        actions::toast(if out.ok { "Steam layout fix" } else { "Steam layout fix didn't work" }, &out.message);
     }
-    actions::toast(if out.ok { "Steam layout fix" } else { "Steam layout fix didn't work" }, &out.message);
     json!(out)
 }
 
