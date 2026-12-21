@@ -138,3 +138,8 @@ body[data-theme="blocks"] .media-btn { background: #0F0F23; }
 body[data-theme="blocks"] .media-btn.play { background: #fff; }
 /* DM Sans and Righteous sit lower than Space Grotesk: room for g, y and p. */
 body:not([data-theme="classic"]) .live-title { line-height: 1.25; padding-bottom: 2px; }
+/* Poppins and DM Sans have taller lines: keep the music card's rows from squeezing. */
+body:not([data-theme="classic"]) .live.media .live-body { gap: 4px; }
+body:not([data-theme="classic"]) .live.media .live-body > * { flex-shrink: 0; }
+body:not([data-theme="classic"]) .live.media .live-title { line-height: 1.15; }
+body:not([data-theme="classic"]) .media-sub { line-height: 1.3; }
