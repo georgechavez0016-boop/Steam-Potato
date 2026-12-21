@@ -136,3 +136,5 @@ body[data-theme="blocks"] .media-track { background: rgba(255,255,255,.3); }
 body[data-theme="blocks"] .media-fill { background: #fff; }
 body[data-theme="blocks"] .media-btn { background: #0F0F23; }
 body[data-theme="blocks"] .media-btn.play { background: #fff; }
+/* DM Sans and Righteous sit lower than Space Grotesk: room for g, y and p. */
+body:not([data-theme="classic"]) .live-title { line-height: 1.25; padding-bottom: 2px; }
