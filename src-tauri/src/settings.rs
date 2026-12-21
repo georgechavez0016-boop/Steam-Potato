@@ -23,6 +23,8 @@ pub fn current() -> Value {
         "start_with_windows": c.start_with_windows,
         "setup_done": c.setup_done,
         "pc_name": c.pc_name,
+        "update_check": c.update_check,
+        "version": env!("CARGO_PKG_VERSION"),
         "config_path": crate::config::dir().join("config.json").to_string_lossy(),
     })
 }
@@ -80,6 +82,10 @@ pub fn set(key: &str, value: &Value) -> Result<Value, String> {
             state::update_config(|c| c.start_with_windows = v);
             apply_autostart(v);
         }
+        "update_check" => {
+            let v = value.as_bool().ok_or_else(bad)?;
+            state::update_config(|c| c.update_check = v);
+        }
         "setup_done" => {
             let v = value.as_bool().ok_or_else(bad)?;
             state::update_config(|c| c.setup_done = v);
@@ -116,8 +122,8 @@ pub fn diagnostics() -> String {
         out.push_str(&format!("  {} ({}), player {}, battery {}{}{}\n", p.name, p.kind, p.player, p.battery, if p.charging { ", charging" } else { "" }, if p.wired { ", wired" } else { "" }));
     }
     out.push_str(&format!(
-        "Settings: combo {:?} hold {} ms, mouse speed {}, haptics {} ({} dB), low battery {}%, mode pop-ups {}, ambient {} min, start with Windows {}\n",
-        c.combo, c.combo_hold_ms, c.mouse_speed, c.haptics, c.haptic_gain, c.low_battery_percent, c.mode_toasts, c.ambient_minutes, c.start_with_windows
+        "Settings: combo {:?} hold {} ms, mouse speed {}, haptics {} ({} dB), low battery {}%, mode pop-ups {}, ambient {} min, start with Windows {}, update checks {}\n",
+        c.combo, c.combo_hold_ms, c.mouse_speed, c.haptics, c.haptic_gain, c.low_battery_percent, c.mode_toasts, c.ambient_minutes, c.start_with_windows, c.update_check
     ));
     out.push_str(&format!("Pins: {}\n", c.pins.iter().map(|p| p.name.as_str()).collect::<Vec<_>>().join(", ")));
     out.push_str(&format!("Watch: {}\n", c.services.iter().map(|s| s.name.as_str()).collect::<Vec<_>>().join(", ")));

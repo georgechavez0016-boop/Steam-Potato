@@ -279,7 +279,9 @@ const SECTION_BODY = {
     tip("Voice stuck on \"DTLS Connecting\"", "If it does the same in a normal browser, it's the PC's network, not Steamed Potato. Flushing the DNS cache fixed it on George's PC. If not, try with any VPN off.", null, { act: "help-dns", label: "Flush DNS now", out: "dns-out" }),
   ],
   about: () => [
-    readable(tip("Steamed Potato", `Settings file: ${settings.config_path || "%APPDATA%\\SteamedPotato\\config.json"}`)),
+    readable(tip(`Steamed Potato ${settings.version || ""}`.trim(), `Settings file: ${settings.config_path || "%APPDATA%\\SteamedPotato\\config.json"}`)),
+    row("update_check", "Check for updates", "Looks on GitHub every few hours and asks before installing", "toggle"),
+    tip("Updates", "New versions come from the project's GitHub releases. Nothing installs until you say so.", null, { act: "upd-check", label: "Check now", out: "upd-out" }),
     tip("Copy diagnostics", "Copies versions, controllers, settings and the latest log lines, to paste into a bug report. App and window names only, nothing you typed.", null, { act: "help-copy", label: "Copy diagnostics" }),
   ],
 };

@@ -49,6 +49,7 @@ async function activate(n) {
 function back() {
   if (ui.layer === "ambient") return stopAmbient();
   if (ui.layer === "disp-confirm") return revertDisplay();
+  if (ui.layer === "update-prompt") return updateLater();
   if (ui.layer) return closeLayer();
   if (ui.mode === "pointer") return setPointer(false);
   if (ui.tab !== "home") return showTab("home");
@@ -114,6 +115,7 @@ function onPad({ b }) {
   if (ui.mode === "keyboard") return;
   if (ui.layer === "ambient") { stopAmbient(); return; }
   if (ui.mode === "pointer") { onPointerPad(b); return; }
+  if (updatePad(b)) return;
   if (setupPad(b)) return;
   if (settingsPad(b)) return;
   const run = PAD[b];

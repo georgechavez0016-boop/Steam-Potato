@@ -230,8 +230,12 @@ body.asleep #scene *, body.calm #scene *, body.asleep .brand-mark *, body.calm .
 .disp-col { display: flex; flex-direction: column; gap: 6px; max-height: 640px; overflow-y: auto; padding: 6px; }
 #disp-hdr { margin-top: 8px; }
 #disp-label { max-width: 200px; }
-#disp-confirm { position: fixed; inset: 0; background: rgba(5, 8, 14, .72); z-index: 40; display: none; align-items: center; justify-content: center; }
-#disp-confirm.open { display: flex; }
+#disp-confirm, #update-prompt { position: fixed; inset: 0; background: rgba(5, 8, 14, .72); z-index: 40; display: none; align-items: center; justify-content: center; }
+#disp-confirm.open, #update-prompt.open { display: flex; }
+#update-prompt .confirm-card { max-width: 1000px; }
+#update-prompt [hidden] { display: none; }
+.upd-notes { font-size: 22px; color: var(--text-2); white-space: pre-line; border-left: 4px solid var(--border); padding-left: 16px; }
+.upd-notes:empty { display: none; }
 .confirm-card { background: var(--panel-2); border: 2px solid var(--border); border-radius: 28px; padding: 34px 36px; min-width: 760px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 24px 60px rgba(0,0,0,.5); }
 .confirm-title { font-family: var(--display); font-size: 40px; font-weight: 600; }
 .confirm-body { font-size: 24px; color: var(--text-2); }
