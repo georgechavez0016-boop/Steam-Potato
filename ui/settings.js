@@ -104,6 +104,7 @@ const LEVELS = {
   mouse_speed: [{ v: 12, label: "Slowest" }, { v: 17, label: "Slow" }, { v: 22, label: "Medium" }, { v: 28, label: "Fast" }, { v: 35, label: "Fastest" }],
   haptic_gain: [{ v: -12, label: "Faint" }, { v: -8, label: "Softer" }, { v: -4, label: "Soft" }, { v: 0, label: "Full" }],
   low_battery_percent: [{ v: 0, label: "Off" }, ...[10, 15, 20, 25, 30].map((v) => ({ v, label: `Below ${v}%` }))],
+  theme: [{ v: "glass", label: "Frosted glass" }, { v: "classic", label: "Classic" }, { v: "blocks", label: "Bold colour blocks" }],
   ambient_minutes: [{ v: 0, label: "Off" }, ...[5, 10, 15, 30, 60].map((v) => ({ v, label: `After ${v} min` }))],
 };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -188,6 +189,7 @@ async function changeSetting(n, step) {
   settings = res;
   paintRow(n);
   if (key === "ambient_minutes") ui.ambientMinutes = value;
+  if (key === "theme") applyTheme(value);
   if (key === "combo") note(`Hold ${LEVELS.combo[levelIndex("combo", value)].label} to open the menu from now on`);
   if (key === "start_with_windows") note(value ? "Starts with Windows" : "Won't start with Windows. Open it from the Start menu.");
 }
@@ -244,6 +246,7 @@ const SECTION_BODY = {
     row("mode_toasts", "Mode pop-ups", "A short note naming the control mode when it changes", "toggle"),
   ],
   home: () => [
+    row("theme", "Theme", "How the menu looks. Changes right away"),
     row("ambient_minutes", "Ambient mode", "Full-screen art and clock when Home sits idle"),
     row("start_with_windows", "Start with Windows", "Opens the menu when you sign in", "toggle"),
     readable(tip("Home tiles", "On a Home tile, tap Start for its options: Mouse mode, Move and Unpin. Pin an app adds more.")),

@@ -34,6 +34,7 @@ async fn get_state() -> Value {
         "mode": state::mode(),
         "bigPicture": state::big_picture(),
         "ambientMinutes": cfg.ambient_minutes,
+        "theme": cfg.theme,
         "pcName": cfg.pc_name,
         "combo": cfg.combo,
     })
