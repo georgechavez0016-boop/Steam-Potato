@@ -332,7 +332,7 @@ pub fn open_keyboard() {
         }
     });
     state::set_mode(Mode::Keyboard);
-    state::emit_to("osk", "opened", serde_json::json!({}));
+    state::emit_to("osk", "opened", serde_json::json!({ "theme": state::config().theme }));
 }
 
 pub fn close_keyboard() {
@@ -633,7 +633,7 @@ static TOAST_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::n
 
 fn show_toast(title: &str, body: &str, ms: u64, small: bool) {
     let Some(app) = state::app().cloned() else { return };
-    let q = format!("toast.html?t={}&b={}{}", enc(title), enc(body), if small { "&s=1" } else { "" });
+    let q = format!("toast.html?t={}&b={}&th={}{}", enc(title), enc(body), enc(&state::config().theme), if small { "&s=1" } else { "" });
     let (tw, th) = if small { (460.0, 104.0) } else { (520.0, 132.0) };
     let a = app.clone();
     // Build off the main thread: creating a webview waits on the main thread,

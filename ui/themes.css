@@ -143,3 +143,44 @@ body:not([data-theme="classic"]) .live.media .live-body { gap: 4px; }
 body:not([data-theme="classic"]) .live.media .live-body > * { flex-shrink: 0; }
 body:not([data-theme="classic"]) .live.media .live-title { line-height: 1.15; }
 body:not([data-theme="classic"]) .media-sub { line-height: 1.3; }
+
+/* ---------- On-screen keyboard (keyboard.html) ---------- */
+body[data-theme="glass"] #kb { border-top: 1px solid rgba(255,255,255,.18); }
+body[data-theme="glass"]:has(#kb) { background:
+  radial-gradient(700px 300px at 15% 0%, rgba(99,102,241,.45), transparent 70%),
+  radial-gradient(700px 300px at 90% 20%, rgba(20,184,166,.35), transparent 70%), #0A0F1E; }
+body[data-theme="glass"] .k, body[data-theme="glass"] .preview {
+  background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.16); box-shadow: inset 0 1px 0 rgba(255,255,255,.14); }
+body[data-theme="glass"] .k { border-radius: 20px; font-family: var(--body); }
+body[data-theme="glass"] .k.on { background: rgba(255,255,255,.24); }
+body[data-theme="glass"] .k.focused { outline-color: #fff; background: rgba(255,255,255,.22); }
+body[data-theme="glass"] .preview { border-radius: 20px; }
+body[data-theme="glass"] .preview .text:not(.empty)::after { background: #fff; }
+body[data-theme="glass"] .top, body[data-theme="glass"] .preview .mode,
+body[data-theme="glass"] .preview .text.empty, body[data-theme="glass"] .k.space { color: var(--text-3); }
+
+body[data-theme="blocks"]:has(#kb) { background: #0F0F23; }
+body[data-theme="blocks"] #kb { border-top: 4px solid #E11D48; }
+body[data-theme="blocks"] .k { background: #1B1B30; border-radius: 14px; font-family: var(--body); font-weight: 600; }
+body[data-theme="blocks"] .k.wide { background: #27273B; }
+body[data-theme="blocks"] .k.space { background: #2563EB; color: #fff; }
+body[data-theme="blocks"] .k[data-kind="enter"] { background: #059669; color: #fff; }
+body[data-theme="blocks"] .k.on { background: #7C3AED; color: #fff; }
+body[data-theme="blocks"] .k.focused { outline-color: #FACC15; background: #E11D48; color: #fff; }
+body[data-theme="blocks"] .preview { background: #1B1B30; }
+body[data-theme="blocks"] .preview .text:not(.empty)::after { background: #FACC15; }
+body[data-theme="blocks"] .preview .mode { color: #FACC15; font-family: var(--display); }
+
+/* ---------- Pop-ups (toast.html) ---------- */
+body[data-theme="glass"] .t {
+  background: linear-gradient(135deg, rgba(60,66,140,.92), rgba(16,60,72,.92)); border: 1px solid rgba(255,255,255,.22);
+  border-radius: 28px; box-shadow: inset 0 1px 0 rgba(255,255,255,.2); }
+body[data-theme="glass"] .mark { background: #fff; }
+body[data-theme="glass"] .title { font-family: var(--display); font-weight: 700; }
+body[data-theme="glass"] .body { color: var(--text-2); }
+body[data-theme="blocks"] .t { background: #E11D48; border: 0; border-radius: 22px; }
+body[data-theme="blocks"] .mark { background: #FACC15; }
+body[data-theme="blocks"] .title { font-family: var(--display); font-weight: 400; color: #fff; }
+body[data-theme="blocks"] .body { color: #FFE4E6; }
+/* The pop-up window is see-through around the card. */
+body[data-theme]:has(> .t) { background: transparent; }

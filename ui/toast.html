@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <title>Steamed Potato</title>
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="themes.css">
 <style>
   html, body { background: transparent; }
   .t { position: absolute; inset: 6px; background: #1B2330; border: 2px solid #647083; border-radius: 24px; padding: 18px 24px; display: flex; gap: 18px; align-items: center; animation: in 220ms ease-out; }
@@ -17,12 +18,13 @@
   @keyframes in { from { transform: translateY(-12px); opacity: 0; } to { transform: none; opacity: 1; } }
 </style>
 </head>
-<body>
+<body data-theme="glass">
 <div class="t"><span class="mark"></span><div><div class="title" id="t"></div><div class="body" id="b"></div></div></div>
 <script>
   const q = new URLSearchParams(location.search);
   const small = !!q.get("s");
   if (small) document.body.classList.add("small");
+  document.body.dataset.theme = ["glass", "classic", "blocks"].includes(q.get("th")) ? q.get("th") : "glass";
   // The app sizes this window to the screen (520 x 132 on a 1080p screen, or
   // 460 x 104 for the small one); zoom the drawing to match, so it reads the
   // same from 720p to 4K at any Windows scaling.
