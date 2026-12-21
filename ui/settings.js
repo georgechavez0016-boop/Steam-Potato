@@ -205,7 +205,7 @@ function showSection(id) {
   // defaults over it, so say so where changes are made (a copy is kept).
   const broken = !help && settings && settings.config_error;
   $("#set-sub").textContent = help ? "Fixes for common snags"
-    : broken ? "Settings file had a mistake, so defaults are in use. A change here replaces it (copy kept in config.broken.json)."
+    : broken ? `Settings file had a mistake. ${settings.config_error} A change here replaces it (copy kept in config.broken.json).`
     : "Changes save right away";
   const foot = $("#set-foot");
   foot.replaceChildren(...[

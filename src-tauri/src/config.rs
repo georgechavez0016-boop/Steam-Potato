@@ -132,6 +132,18 @@ fn path() -> PathBuf {
     dir().join("config.json")
 }
 
+/// Buttons a menu combo may use. The face buttons and directions are left out
+/// on purpose: they would also act in games every time the combo is pressed.
+pub const COMBO_BUTTONS: &[&str] = &["back", "start", "lb", "rb", "ls", "rs", "guide"];
+
+/// A usable menu combo: at least two different buttons, all from the list.
+pub fn combo_ok(list: &[String]) -> bool {
+    let mut unique: Vec<&str> = list.iter().map(String::as_str).collect();
+    unique.sort();
+    unique.dedup();
+    unique.len() >= 2 && unique.len() == list.len() && list.iter().all(|b| COMBO_BUTTONS.contains(&b.as_str()))
+}
+
 /// Why the settings file couldn't be read at start-up, if it couldn't.
 static LOAD_ERROR: std::sync::OnceLock<String> = std::sync::OnceLock::new();
 
@@ -143,6 +155,17 @@ pub fn load() -> Config {
     match std::fs::read_to_string(path()) {
         Ok(text) => match serde_json::from_str::<Config>(&text) {
             Ok(mut cfg) => {
+                if !combo_ok(&cfg.combo) {
+                    // A hand-edited combo like ["start", "start"] would be one
+                    // button that also acts in every game. Use the default for
+                    // this run and say so, but leave the file as it is.
+                    crate::log::line(&format!("config.json: menu combo {:?} isn't valid, using back + start", cfg.combo));
+                    let _ = LOAD_ERROR.set(format!("Menu combo \"{}\" isn't two different buttons, so Back + Start is used.", cfg.combo.join(" + ")));
+                    let _ = std::fs::copy(path(), dir().join("config.broken.json"));
+                    cfg.combo = Config::default().combo;
+                    add_new_services(&mut cfg);
+                    return cfg;
+                }
                 if add_new_services(&mut cfg) {
                     let _ = save(&cfg);
                 }
@@ -154,7 +177,7 @@ pub fn load() -> Config {
                 // pins and combo. The file itself is left as it is.
                 let _ = std::fs::copy(path(), dir().join("config.broken.json"));
                 crate::log::line(&format!("config.json unreadable: {e}"));
-                let _ = LOAD_ERROR.set(format!("Line {}: {}", e.line(), short(&e)));
+                let _ = LOAD_ERROR.set(format!("Line {}, column {}: {}. Default settings are in use.", e.line(), e.column(), short(&e)));
                 Config::default()
             }
         },
@@ -201,5 +224,21 @@ fn short(e: &serde_json::Error) -> String {
     match msg.rfind(" at line ") {
         Some(i) => msg[..i].chars().take(60).collect(),
         None => msg.chars().take(60).collect(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn combo_needs_two_different_allowed_buttons() {
+        let c = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert!(combo_ok(&c(&["back", "start"])));
+        assert!(combo_ok(&c(&["lb", "rb", "start"])));
+        assert!(!combo_ok(&c(&["start", "start"])));
+        assert!(!combo_ok(&c(&["back"])));
+        assert!(!combo_ok(&c(&["back", "a"])));
+        assert!(!combo_ok(&c(&[])));
     }
 }

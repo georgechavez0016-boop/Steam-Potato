@@ -531,7 +531,7 @@ fn open_at_start(startup: bool) {
             actions::show_menu();
         }
         if let Some(why) = config::load_error() {
-            actions::toast("Settings file has a mistake", &format!("Using defaults; a copy is in config.broken.json. {why}"));
+            actions::toast("Settings file has a mistake", &format!("{why} A copy is in config.broken.json."));
         }
     });
 }

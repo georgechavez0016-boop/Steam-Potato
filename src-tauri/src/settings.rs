@@ -4,10 +4,6 @@
 use crate::state;
 use serde_json::{json, Value};
 
-/// Buttons a menu combo may use. The face buttons and directions are left out
-/// on purpose: they would also act in games every time the combo is pressed.
-const COMBO_BUTTONS: &[&str] = &["back", "start", "lb", "rb", "ls", "rs", "guide"];
-
 /// The settings the page shows, with their current values.
 pub fn current() -> Value {
     let c = state::config();
@@ -42,12 +38,8 @@ pub fn set(key: &str, value: &Value) -> Result<Value, String> {
                 .iter()
                 .filter_map(|v| v.as_str().map(str::to_string))
                 .collect();
-            let mut unique = list.clone();
-            unique.sort();
-            unique.dedup();
             // Two different buttons at least: "back, back" would be Back alone.
-            let ok = unique.len() >= 2 && unique.len() == list.len() && list.iter().all(|b| COMBO_BUTTONS.contains(&b.as_str()));
-            if !ok {
+            if !crate::config::combo_ok(&list) {
                 return Err(bad());
             }
             state::update_config(|c| c.combo = list);
