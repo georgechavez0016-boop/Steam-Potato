@@ -31,53 +31,95 @@ body:not([data-theme="classic"]) #scene svg path:nth-of-type(2) { fill: var(--hi
 body:not([data-theme="classic"]) #scene svg path:nth-of-type(3) { fill: var(--hill-3); }
 body:not([data-theme="classic"]) { background: var(--bg); }
 
-/* ---------- Frosted glass ---------- */
+/* ---------- Frosted glass (Smoked Obsidian Acrylic) ---------- */
+#glass-bg { display: none; }
 body[data-theme="glass"] {
-  --bg: #0A0F1E; --panel: rgba(255,255,255,.10); --panel-2: rgba(28,36,58,.80); --raised: rgba(255,255,255,.16);
-  --track: rgba(255,255,255,.18); --text: #F8FAFC; --text-2: #D5DCE8; --text-3: #A9B4C6;
-  --border: rgba(255,255,255,.28); --rule: rgba(255,255,255,.14);
-  --focus: #FFFFFF; --good: #5EEAD4; --low: #FBBF24; --danger: #FCA5A5; --danger-track: rgba(252,165,165,.25);
+  --bg: #07090F;
+  --panel: linear-gradient(155deg, rgba(28,36,54,.64) 0%, rgba(13,17,28,.72) 100%);
+  --panel-2: rgba(16,21,34,.88);
+  --raised: rgba(255,255,255,.13);
+  --track: rgba(255,255,255,.16); --text: #F8FAFC; --text-2: #D5DCE8; --text-3: #9AA6BC;
+  --border: rgba(255,255,255,.18); --rule: rgba(255,255,255,.10);
+  --focus: #F8FAFC; --good: #6EE7B7; --low: #FBBF24; --danger: #FCA5A5; --danger-track: rgba(252,165,165,.25);
   --display: "DM Sans", "Segoe UI", sans-serif; --body: "DM Sans", "Segoe UI", sans-serif;
-  --hill-1: rgba(10,15,30,.35); --hill-2: rgba(10,15,30,.55); --hill-3: rgba(10,15,30,.8);
-  --glass-edge: 1px solid rgba(255,255,255,.18);
-  --glass-shadow: 0 8px 32px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.18);
+  --hill-1: rgba(7,9,15,.40); --hill-2: rgba(7,9,15,.60); --hill-3: rgba(7,9,15,.82);
+  --glass-edge: 1px solid rgba(255,255,255,.14);
+  --glass-shadow: 0 12px 34px rgba(0,0,0,.52), inset 1px 1px 0 rgba(255,255,255,.26), inset -1px -1px 0 rgba(255,255,255,.04);
+  --glass-dock: linear-gradient(180deg, rgba(28,36,54,.62) 0%, rgba(13,17,28,.76) 100%);
 }
-/* A soft colour glow behind the glass; the hills sit in front of it, darkened. */
-body[data-theme="glass"] #scene { background:
-  radial-gradient(900px 600px at 18% 10%, rgba(99,102,241,.55), transparent 70%),
-  radial-gradient(800px 600px at 85% 30%, rgba(20,184,166,.45), transparent 70%),
-  radial-gradient(1000px 700px at 60% 95%, rgba(236,72,153,.30), transparent 70%), #0A0F1E; }
+body[data-theme="glass"] #scene { background: linear-gradient(160deg, #090D16 0%, #05070C 100%); }
+/* Slowly drifting ambient light orbs + subtle frosted micro-grain behind the glass. */
+body[data-theme="glass"] #glass-bg { display: block; position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+body[data-theme="glass"] #glass-bg::after {
+  content: ""; position: absolute; inset: 0; opacity: .07; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 120 120' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+  background-size: 120px 120px;
+}
+body[data-theme="glass"] #glass-bg i { position: absolute; border-radius: 50%; will-change: transform; }
+body[data-theme="glass"] #glass-bg i:nth-child(1) {
+  width: 1100px; height: 820px; left: -14%; top: -22%;
+  background: radial-gradient(circle, rgba(99,102,241,.40) 0%, rgba(148,163,184,.12) 42%, transparent 68%);
+  animation: orb-drift-1 28s ease-in-out infinite alternate;
+}
+body[data-theme="glass"] #glass-bg i:nth-child(2) {
+  width: 1020px; height: 780px; right: -12%; top: 8%;
+  background: radial-gradient(circle, rgba(56,189,248,.32) 0%, rgba(20,184,166,.12) 42%, transparent 68%);
+  animation: orb-drift-2 34s ease-in-out infinite alternate;
+}
+body[data-theme="glass"] #glass-bg i:nth-child(3) {
+  width: 1160px; height: 720px; left: 20%; bottom: -26%;
+  background: radial-gradient(circle, rgba(129,140,248,.26) 0%, rgba(226,232,240,.10) 40%, transparent 68%);
+  animation: orb-drift-3 38s ease-in-out infinite alternate;
+}
+@keyframes orb-drift-1 { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(140px, 90px, 0) scale(1.12); } }
+@keyframes orb-drift-2 { from { transform: translate3d(0, 0, 0) scale(1.06); } to { transform: translate3d(-150px, 80px, 0) scale(.94); } }
+@keyframes orb-drift-3 { from { transform: translate3d(0, 0, 0) scale(.96); } to { transform: translate3d(110px, -110px, 0) scale(1.1); } }
+body.pre-enter:not([data-anim-show="none"]) #glass-bg { opacity: 0; }
+body.entering:not([data-anim-show="none"]) #glass-bg { animation: fade-in 260ms ease-out; }
+body.asleep #glass-bg i, body.calm #glass-bg i { animation-play-state: paused !important; }
+@media (prefers-reduced-motion: reduce) { #glass-bg i { animation: none !important; } }
+
 body[data-theme="glass"] .live, body[data-theme="glass"] .tile-face, body[data-theme="glass"] .circle,
 body[data-theme="glass"] .capsule, body[data-theme="glass"] .srow, body[data-theme="glass"] .tip,
 body[data-theme="glass"] #legend b, body[data-theme="glass"] .rail-item.cur, body[data-theme="glass"] .kbd,
 body[data-theme="glass"] .win-row, body[data-theme="glass"] .detail, body[data-theme="glass"] .cast,
 body[data-theme="glass"] .dev-row, body[data-theme="glass"] .howto, body[data-theme="glass"] .dc-slot,
 body[data-theme="glass"] .dc-side .menu-item {
-  background: var(--panel); backdrop-filter: blur(30px) saturate(180%); border: var(--glass-edge); box-shadow: var(--glass-shadow); }
+  background: var(--panel); backdrop-filter: blur(28px) saturate(150%); border: var(--glass-edge); box-shadow: var(--glass-shadow); }
 body[data-theme="glass"] .tile-face { background: var(--panel) !important; }
+body[data-theme="glass"] .tile.focused .tile-face {
+  background: linear-gradient(155deg, rgba(46,58,84,.74) 0%, rgba(20,26,42,.80) 100%) !important;
+  box-shadow: 0 14px 36px rgba(0,0,0,.62), inset 1px 1px 0 rgba(255,255,255,.46), inset -1px -1px 0 rgba(255,255,255,.06);
+}
+body[data-theme="glass"] #focus-ring { box-shadow: 0 0 22px rgba(248,250,252,.28), inset 0 0 12px rgba(255,255,255,.12); }
 body[data-theme="glass"] .popover, body[data-theme="glass"] .confirm-card, body[data-theme="glass"] .optsheet {
-  background: var(--panel-2); backdrop-filter: blur(40px) saturate(180%); border: var(--glass-edge); }
-body[data-theme="glass"] .layer:not(#ambient) { background: rgba(10,15,30,.55); backdrop-filter: blur(40px); }
+  background: var(--panel-2); backdrop-filter: blur(40px) saturate(155%); border: var(--glass-edge); box-shadow: var(--glass-shadow); }
+body[data-theme="glass"] .layer:not(#ambient) { background: rgba(7,9,15,.68); backdrop-filter: blur(40px); }
+body[data-theme="glass"] footer.dock-row { border-top-color: transparent; padding-top: 4px; }
+body[data-theme="glass"] .dock {
+  padding: 10px 26px 8px; border-radius: 999px; background: var(--glass-dock);
+  backdrop-filter: blur(32px) saturate(150%); border: var(--glass-edge); box-shadow: var(--glass-shadow);
+}
 body[data-theme="glass"] .brand { font-weight: 700; }
 body[data-theme="glass"] .place.current { font-weight: 700; }
 body[data-theme="glass"] .place.current::after { background: #fff; }
 body[data-theme="glass"] .live { border-radius: 36px; }
 body[data-theme="glass"] .live-art { border-radius: 24px; }
 body[data-theme="glass"] .live.media .media-art,
-body[data-theme="glass"] .live-art:not([style]) { background: linear-gradient(135deg, rgba(99,102,241,.6), rgba(20,184,166,.5)) !important; }
+body[data-theme="glass"] .live-art:not([style]) { background: linear-gradient(135deg, rgba(99,102,241,.48), rgba(56,189,248,.38)) !important; }
 body[data-theme="glass"] .live:not(.media) .live-title { font-weight: 700; letter-spacing: -1px; font-size: 54px; }
 body[data-theme="glass"] .clock .time { letter-spacing: -5px; font-size: 150px; }
-body[data-theme="glass"] .pill { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.2); }
-body[data-theme="glass"] .pill.primary { background: #fff; color: #0A0F1E; }
-body[data-theme="glass"] .pill.danger { background: transparent; border: 0; }
+body[data-theme="glass"] .pill { background: rgba(255,255,255,.11); border: 1px solid rgba(255,255,255,.16); box-shadow: inset 0 1px 0 rgba(255,255,255,.18); }
+body[data-theme="glass"] .pill.primary { background: #fff; color: #07090F; }
+body[data-theme="glass"] .pill.danger { background: transparent; border: 0; box-shadow: none; }
 body[data-theme="glass"] .tile-face { border-radius: 44px; }
 body[data-theme="glass"] .tile-face .letter { font-weight: 700; color: #fff; }
-body[data-theme="glass"] .tile.add .tile-face { background: transparent !important; border: 2px dashed rgba(255,255,255,.35); backdrop-filter: none; box-shadow: none; }
-body[data-theme="glass"] .mouse-badge { background: rgba(10,15,30,.6); border: 1px solid rgba(255,255,255,.3); }
+body[data-theme="glass"] .tile.add .tile-face { background: transparent !important; border: 2px dashed rgba(255,255,255,.28); backdrop-filter: none; box-shadow: none; }
+body[data-theme="glass"] .mouse-badge { background: rgba(7,9,15,.72); border: 1px solid rgba(255,255,255,.26); }
 body[data-theme="glass"] .srow, body[data-theme="glass"] .tip { border-radius: 28px; }
 body[data-theme="glass"] .rail-item.cur::before { background: #fff; }
 body[data-theme="glass"] .menu-item.focused, body[data-theme="glass"] .volume-row.focused { background: var(--raised); }
-body[data-theme="glass"] .opt-dim { background: rgba(5,8,20,.35); }
+body[data-theme="glass"] .opt-dim { background: rgba(5,7,12,.45); }
 
 /* ---------- Bold colour blocks ---------- */
 body[data-theme="blocks"] {
@@ -152,15 +194,15 @@ body[data-theme="blocks"] .phone-card { background: #15152B; border: 0; border-r
 body[data-theme="blocks"] .phone-text h1 { font-weight: 400; }
 body[data-theme="blocks"] .phone-code b { background: #E11D48; border: 0; }
 /* ---------- On-screen keyboard (keyboard.html) ---------- */
-body[data-theme="glass"] #kb { border-top: 1px solid rgba(255,255,255,.18); }
+body[data-theme="glass"] #kb { border-top: 1px solid rgba(255,255,255,.16); }
 body[data-theme="glass"]:has(#kb) { background:
-  radial-gradient(700px 300px at 15% 0%, rgba(99,102,241,.45), transparent 70%),
-  radial-gradient(700px 300px at 90% 20%, rgba(20,184,166,.35), transparent 70%), #0A0F1E; }
+  radial-gradient(700px 300px at 15% 0%, rgba(99,102,241,.32), transparent 70%),
+  radial-gradient(700px 300px at 90% 20%, rgba(56,189,248,.24), transparent 70%), #07090F; }
 body[data-theme="glass"] .k, body[data-theme="glass"] .preview {
-  background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.16); box-shadow: inset 0 1px 0 rgba(255,255,255,.14); }
+  background: linear-gradient(155deg, rgba(28,36,54,.68), rgba(13,17,28,.76)); border: 1px solid rgba(255,255,255,.14); box-shadow: inset 1px 1px 0 rgba(255,255,255,.22); }
 body[data-theme="glass"] .k { border-radius: 20px; font-family: var(--body); }
-body[data-theme="glass"] .k.on { background: rgba(255,255,255,.24); }
-body[data-theme="glass"] .k.focused { outline-color: #fff; background: rgba(255,255,255,.22); }
+body[data-theme="glass"] .k.on { background: rgba(255,255,255,.20); }
+body[data-theme="glass"] .k.focused { outline-color: #fff; background: rgba(46,58,84,.82); }
 body[data-theme="glass"] .preview { border-radius: 20px; }
 body[data-theme="glass"] .preview .text:not(.empty)::after { background: #fff; }
 body[data-theme="glass"] .top, body[data-theme="glass"] .preview .mode,
@@ -180,8 +222,8 @@ body[data-theme="blocks"] .preview .mode { color: #FACC15; font-family: var(--di
 
 /* ---------- Pop-ups (toast.html) ---------- */
 body[data-theme="glass"] .t {
-  background: linear-gradient(135deg, rgba(60,66,140,.92), rgba(16,60,72,.92)); border: 1px solid rgba(255,255,255,.22);
-  border-radius: 28px; box-shadow: inset 0 1px 0 rgba(255,255,255,.2); }
+  background: linear-gradient(155deg, rgba(28,36,54,.92), rgba(13,17,28,.95)); border: 1px solid rgba(255,255,255,.16);
+  border-radius: 28px; box-shadow: 0 12px 32px rgba(0,0,0,.55), inset 1px 1px 0 rgba(255,255,255,.26); }
 body[data-theme="glass"] .mark { background: #fff; }
 body[data-theme="glass"] .title { font-family: var(--display); font-weight: 700; }
 body[data-theme="glass"] .body { color: var(--text-2); }
