@@ -43,9 +43,10 @@ things with a gamepad.
 
 ## Branches
 
-- **`main` is where all current work lives** (synced through PR #73 / Preview 55).
-  Branch new work from `main` and open PRs into it; George merges after
-  testing/review.
+- **`main` is where all current work lives** (synced through PR #77: PR #73
+  Preview 55 hardening, PR #75 idle UI sleep, PR #76 setup page 2 callouts +
+  D-pad clearance, PR #77 Steam setup `Done` status capsule). Branch new work
+  from `main` and open PRs into it; George merges after testing/review.
 
 ## Build and test
 
@@ -150,23 +151,29 @@ Owner to-dos:
    `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`, and tag `v1.0.0`
    (`docs/releasing.md`).
 
-Active / untested on real hardware (as of 21 Dec 2026):
-- **Active check — idle WebView2 RAM:** After hiding the menu, initial RAM was
-  27.5 MB (0% CPU), then ~2 min later `Steamed Potato.exe` stayed flat at
-  13.8 MB while WebView2 rose to 17.4 MB (53.4 MB total). Check where it
-  settles after 10+ min; `ui/app.js` still runs `setInterval(tick, 10000)` and
-  rebuilds DOM on `controllers`/`now-playing`/`media` events while hidden —
-  pause/skip those while hidden if needed.
+Verified on TV PC (21 Dec 2026):
+- **Idle WebView2 RAM (PR #75, build `#50850895044`):** Passed — paused 10 s
+  `tick` and hidden DOM rebuilds while asleep (`hidden`, `mouse`, `media`);
+  15-min check showed Private Commit dropping `-3.51 MB` across all 8 processes
+  (`-2.33 MB` on menu renderer), confirming no leak.
+- **Setup page 2 controller diagram (PR #76, build `#50850895044`):** Passed —
+  Option B `Back`/`Start` pill badges + vertical stems and D-pad clearance fix
+  verified on TV PC.
+- **Installer/uninstaller (#30):** Passed both uninstall passes (keep data vs
+  delete data) + reinstall + clean first-run setup; issue #30 closed.
+
+Active / remaining on real hardware (as of 21 Dec 2026 — approaching two-week
+couch test):
+- **PR #77 (Help > Steam setup `Done` capsule):** Merged on `main`; spot-check
+  on next test build when Steam's Desktop Layout is already set without backup.
 - Preview 54 (Steam layout fix switch): apply, Undo and cancel passed in
   preview 53; 54 only changes where focus lands after Steam restarts.
-- Installer/uninstaller (#30): signed test installer installed & running; still
-  need to test uninstall both ways (keep data vs delete data) and reinstall.
 - Xbox and Switch pads (#9), pairing a second Bluetooth pad (#19).
-- Two-week couch test (#31).
+- **Two-week couch test (#31)** — next major milestone before v1.0.0.
 
 GitHub issues (as of 21 Dec 2026):
-- Closed after TV-PC verification: #20, #23, #25, #28, #29, #32.
-- Still open for v1: #9, #19, #30, #31, #33, #40 (updater code built; waiting
-  on public repo + v1.0.0 release). Check with George before closing issues.
+- Closed after TV-PC verification: #20, #23, #25, #28, #29, #30, #32.
+- Still open for v1: #9, #19, #31, #33, #40 (updater code built; waiting on
+  public repo + v1.0.0 release). Check with George before closing issues.
 - Backlog after v1: #35 performance chip, #36 profiles, #37 unified game
   launcher, #38 quick shelf overlay, #41 Lock in Power menu, #43 iPhone casting.
