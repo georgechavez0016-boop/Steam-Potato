@@ -55,20 +55,20 @@ body[data-theme="glass"] #glass-bg::after {
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 120 120' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
   background-size: 120px 120px;
 }
-body[data-theme="glass"] #glass-bg i { position: absolute; border-radius: 50%; will-change: transform; }
+body[data-theme="glass"] #glass-bg i { position: absolute; will-change: transform; }
 body[data-theme="glass"] #glass-bg i:nth-child(1) {
-  width: 1100px; height: 820px; left: -14%; top: -22%;
-  background: radial-gradient(circle, rgba(99,102,241,.40) 0%, rgba(148,163,184,.12) 42%, transparent 68%);
+  width: 1500px; height: 1150px; left: -22%; top: -32%;
+  background: radial-gradient(ellipse closest-side, rgba(99,102,241,.36) 0%, rgba(99,102,241,.22) 24%, rgba(129,140,248,.11) 46%, rgba(148,163,184,.04) 68%, rgba(148,163,184,.01) 85%, rgba(148,163,184,0) 100%);
   animation: orb-drift-1 28s ease-in-out infinite alternate;
 }
 body[data-theme="glass"] #glass-bg i:nth-child(2) {
-  width: 1020px; height: 780px; right: -12%; top: 8%;
-  background: radial-gradient(circle, rgba(56,189,248,.32) 0%, rgba(20,184,166,.12) 42%, transparent 68%);
+  width: 1450px; height: 1100px; right: -20%; top: -4%;
+  background: radial-gradient(ellipse closest-side, rgba(56,189,248,.28) 0%, rgba(56,189,248,.17) 24%, rgba(20,184,166,.08) 46%, rgba(20,184,166,.03) 68%, rgba(20,184,166,.008) 85%, rgba(20,184,166,0) 100%);
   animation: orb-drift-2 34s ease-in-out infinite alternate;
 }
 body[data-theme="glass"] #glass-bg i:nth-child(3) {
-  width: 1160px; height: 720px; left: 20%; bottom: -26%;
-  background: radial-gradient(circle, rgba(129,140,248,.26) 0%, rgba(226,232,240,.10) 40%, transparent 68%);
+  width: 1600px; height: 1050px; left: 10%; bottom: -38%;
+  background: radial-gradient(ellipse closest-side, rgba(129,140,248,.24) 0%, rgba(129,140,248,.14) 24%, rgba(148,163,184,.07) 46%, rgba(226,232,240,.025) 68%, rgba(226,232,240,.006) 85%, rgba(226,232,240,0) 100%);
   animation: orb-drift-3 38s ease-in-out infinite alternate;
 }
 @keyframes orb-drift-1 { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(140px, 90px, 0) scale(1.12); } }
