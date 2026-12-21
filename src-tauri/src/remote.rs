@@ -161,7 +161,33 @@ pub fn open_pairing() -> Value {
         "code": code,
         "qr": qr_svg(&url),
         "paired": phones().lock().unwrap().len(),
+        "publicNetwork": on_public_network(),
     })
+}
+
+/// True when a network this PC is on is set to Public in Windows. Windows'
+/// firewall blocks phones from reaching us there, even after "Allow", unless
+/// the network is switched to Private (George's Ethernet was Public, 21 Dec).
+fn on_public_network() -> bool {
+    use windows::Win32::Networking::NetworkListManager::*;
+    use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CLSCTX_ALL, COINIT_MULTITHREADED};
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+        let Ok(nlm) = CoCreateInstance::<_, INetworkListManager>(&NetworkListManager, None, CLSCTX_ALL) else { return false };
+        let Ok(list) = nlm.GetNetworks(NLM_ENUM_NETWORK_CONNECTED) else { return false };
+        let mut public = false;
+        loop {
+            let mut one: [Option<INetwork>; 1] = [None];
+            let mut got = 0u32;
+            if list.Next(&mut one, Some(&mut got)).is_err() || got == 0 {
+                break;
+            }
+            if let Some(net) = &one[0] {
+                public |= net.GetCategory().is_ok_and(|c| c == NLM_NETWORK_CATEGORY_PUBLIC);
+            }
+        }
+        public
+    }
 }
 
 pub fn close_pairing() {
@@ -197,6 +223,11 @@ fn qr_svg(url: &str) -> String {
 fn serve(listener: TcpListener) {
     for stream in listener.incoming() {
         let Ok(stream) = stream else { continue };
+        // Only devices on the home network: if this PC is ever reachable from
+        // the internet (a public IP, port forwarding), strangers get nothing.
+        if !stream.peer_addr().is_ok_and(|a| from_home_network(a.ip())) {
+            continue;
+        }
         if OPEN_CONNECTIONS.load(Ordering::Relaxed) >= MAX_CONNECTIONS {
             continue;
         }
@@ -205,6 +236,17 @@ fn serve(listener: TcpListener) {
             let _ = handle(stream);
             OPEN_CONNECTIONS.fetch_sub(1, Ordering::Relaxed);
         });
+    }
+}
+
+/// Private, link-local or loopback addresses: phones on the same network.
+fn from_home_network(ip: std::net::IpAddr) -> bool {
+    match ip {
+        std::net::IpAddr::V4(v4) => v4.is_private() || v4.is_link_local() || v4.is_loopback(),
+        std::net::IpAddr::V6(v6) => match v6.to_ipv4_mapped() {
+            Some(v4) => from_home_network(std::net::IpAddr::V4(v4)),
+            None => v6.is_loopback() || (v6.segments()[0] & 0xfe00) == 0xfc00 || (v6.segments()[0] & 0xffc0) == 0xfe80,
+        },
     }
 }
 
@@ -576,6 +618,16 @@ mod tests {
         assert_eq!(phone_name("Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X)"), "iPhone");
         assert_eq!(phone_name("Mozilla/5.0 (Linux; Android 15; Pixel 9) Mobile Safari"), "Android phone");
         assert_eq!(phone_name("curl/8"), "phone");
+    }
+
+    #[test]
+    fn only_home_network_addresses() {
+        for ok in ["192.168.1.20", "10.0.0.5", "172.20.1.1", "169.254.3.4", "127.0.0.1", "fe80::1", "fd00::2"] {
+            assert!(from_home_network(ok.parse().unwrap()), "{ok}");
+        }
+        for bad in ["8.8.8.8", "100.64.0.1", "2001:db8::1", "172.32.0.1"] {
+            assert!(!from_home_network(bad.parse().unwrap()), "{bad}");
+        }
     }
 
     #[test]
