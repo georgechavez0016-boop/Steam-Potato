@@ -57,16 +57,20 @@ body.opt-open .opt-dim { display: block; }
 .sp-dots span { margin-left: 14px; }
 .sp-body { flex: 1; display: grid; grid-template-columns: 820px 1fr; gap: 72px; align-items: center; min-height: 0; }
 .sp-art { height: 640px; border-radius: 40px; background: var(--panel); display: flex; align-items: center; justify-content: center; position: relative; }
-.sp-art .sp-pad { width: 560px; height: 385px; }
+.sp-art .sp-pad { width: 560px; height: 469px; }
 .sp-pad .k-back, .sp-pad .k-start, .sp-pad .k-lb, .sp-pad .k-rb { fill: var(--track); stroke: var(--border); stroke-width: 3; }
 .sp-pad .k-ls, .sp-pad .k-rs { fill: var(--raised); stroke: var(--border); stroke-width: 4; }
 .sp-pad .hot { fill: var(--focus); stroke: #FFE08A; }
+.sp-pad .k-stem { display: none; }
+.sp-pad .k-stem.hot { display: inline; fill: none; stroke: none; }
+.sp-pad .k-stem line { stroke: var(--focus); stroke-width: 2.5; stroke-linecap: round; opacity: .88; }
+.sp-pad .k-stem circle { fill: var(--focus); }
 .sp-face, .sp-label { position: absolute; transform: translate(-50%, -50%); }
 .sp-face { width: 40px; height: 40px; border-radius: 50%; background: var(--raised); display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 700; }
 .sp-face .shape { width: 18px; height: 18px; }
-.sp-label { font-size: 22px; font-weight: 600; color: var(--focus); white-space: nowrap; display: flex; flex-direction: column; line-height: 1.15; }
-.sp-label.l { transform: translate(-85%, -100%); align-items: flex-end; }
-.sp-label.r { transform: translate(-15%, -100%); align-items: flex-start; }
+.sp-label { font-size: 24px; font-weight: 700; color: var(--text); white-space: nowrap; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.2; min-width: 152px; padding: 10px 22px; border-radius: 16px; background: var(--raised); border: 2px solid color-mix(in srgb, var(--focus) 50%, transparent); }
+.sp-label.l { transform: translate(-100%, -100%); }
+.sp-label.r { transform: translate(0, -100%); }
 .sp-label small { font-size: 22px; color: var(--text-3); font-weight: 500; }
 .sp-eyebrow { font-size: 22px; letter-spacing: .1em; text-transform: uppercase; color: var(--focus); font-weight: 700; }
 .sp-text h1 { font: 600 60px/1.1 var(--display); margin: 14px 0 24px; }
