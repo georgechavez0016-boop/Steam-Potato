@@ -8,6 +8,7 @@ async function openPhone() {
   $("#phone-url").textContent = "Starting…";
   $("#phone-code").replaceChildren();
   $("#phone-err").hidden = true;
+  $("#phone-warn").hidden = true;
   const r = (await invoke("phone_pairing", { open: true })) || { error: "The phone remote couldn't start." };
   if (ui.layer !== "phone-pair") return;
   if (r.error) {
@@ -22,6 +23,7 @@ async function openPhone() {
   $("#phone-url").textContent = r.address;
   showPhoneCode(r.code);
   $("#phone-x").hidden = !r.paired;
+  $("#phone-warn").hidden = !r.publicNetwork;
 }
 
 function showPhoneCode(code) {

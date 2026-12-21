@@ -161,7 +161,33 @@ pub fn open_pairing() -> Value {
         "code": code,
         "qr": qr_svg(&url),
         "paired": phones().lock().unwrap().len(),
+        "publicNetwork": on_public_network(),
     })
+}
+
+/// True when a network this PC is on is set to Public in Windows. Windows'
+/// firewall blocks phones from reaching us there, even after "Allow", unless
+/// the network is switched to Private (George's Ethernet was Public, 21 Dec).
+fn on_public_network() -> bool {
+    use windows::Win32::Networking::NetworkListManager::*;
+    use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CLSCTX_ALL, COINIT_MULTITHREADED};
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+        let Ok(nlm) = CoCreateInstance::<_, INetworkListManager>(&NetworkListManager, None, CLSCTX_ALL) else { return false };
+        let Ok(list) = nlm.GetNetworks(NLM_ENUM_NETWORK_CONNECTED) else { return false };
+        let mut public = false;
+        loop {
+            let mut one: [Option<INetwork>; 1] = [None];
+            let mut got = 0u32;
+            if list.Next(&mut one, Some(&mut got)).is_err() || got == 0 {
+                break;
+            }
+            if let Some(net) = &one[0] {
+                public |= net.GetCategory().is_ok_and(|c| c == NLM_NETWORK_CATEGORY_PUBLIC);
+            }
+        }
+        public
+    }
 }
 
 pub fn close_pairing() {
