@@ -417,6 +417,12 @@ async fn diagnostics() -> String {
     settings::diagnostics()
 }
 
+/// Copy the diagnostics report to the clipboard. False if that failed.
+#[tauri::command]
+async fn copy_diagnostics() -> bool {
+    settings::copy_text(&settings::diagnostics())
+}
+
 #[tauri::command]
 async fn flush_dns() -> bool {
     settings::flush_dns()
@@ -571,6 +577,7 @@ fn with_commands(b: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
         get_settings,
         set_setting,
         diagnostics,
+        copy_diagnostics,
         flush_dns,
     ])
 }

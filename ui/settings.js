@@ -86,17 +86,9 @@ async function moveTile(step) {
 }
 
 async function copyDiagnostics() {
-  const text = await invoke("diagnostics");
-  if (!text) return;
-  let ok = false;
-  try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {
-    // Older WebView2 builds: copy through a hidden text box instead.
-    console.error("clipboard", e);
-    const t = el("textarea", { value: text, style: "position:fixed;left:-9999px" });
-    document.body.append(t); t.select();
-    ok = document.execCommand("copy");
-    t.remove();
-  }
+  // The clipboard is written in Rust: WebView2 refuses page clipboard writes
+  // unless the page has keyboard focus, which controller presses don't give it.
+  const ok = await invoke("copy_diagnostics");
   note(ok ? "Diagnostics copied. Paste them into your bug report." : "Couldn't copy to the clipboard");
 }
 

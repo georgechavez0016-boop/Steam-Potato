@@ -116,7 +116,7 @@ pub fn diagnostics() -> String {
     ));
     out.push_str(&format!("Pins: {}\n", c.pins.iter().map(|p| p.name.as_str()).collect::<Vec<_>>().join(", ")));
     out.push_str(&format!("Watch: {}\n", c.services.iter().map(|s| s.name.as_str()).collect::<Vec<_>>().join(", ")));
-    out.push_str("\nLast log lines:\n");
+    out.push_str("\nLast log lines (oldest first, newest at the bottom):\n");
     out.push_str(&log_tail(80));
     out
 }
@@ -124,7 +124,8 @@ pub fn diagnostics() -> String {
 fn log_tail(n: usize) -> String {
     let Some(local) = std::env::var_os("LOCALAPPDATA") else { return String::new() };
     let path = std::path::PathBuf::from(local).join("SteamedPotato").join("steamed-potato.log");
-    let text = std::fs::read_to_string(path).unwrap_or_default();
+    // Lossy, so one odd byte (a window title in another code page) can't empty it.
+    let text = String::from_utf8_lossy(&std::fs::read(path).unwrap_or_default()).into_owned();
     let lines: Vec<&str> = text.lines().collect();
     lines[lines.len().saturating_sub(n)..].join("\n")
 }
@@ -171,5 +172,56 @@ pub fn flush_dns() -> bool {
 
 #[cfg(not(windows))]
 pub fn flush_dns() -> bool {
+    false
+}
+
+/// Put text on the Windows clipboard. Done here, not in the page: the page
+/// never has keyboard focus when the press came from a controller, and
+/// WebView2 refuses clipboard writes without it.
+#[cfg(windows)]
+pub fn copy_text(text: &str) -> bool {
+    use windows::Win32::Foundation::{GlobalFree, HANDLE, HGLOBAL};
+    use windows::Win32::System::DataExchange::{CloseClipboard, EmptyClipboard, OpenClipboard, SetClipboardData};
+    use windows::Win32::System::Memory::{GlobalAlloc, GlobalLock, GlobalUnlock, GMEM_MOVEABLE};
+    const CF_UNICODETEXT: u32 = 13;
+    let wide: Vec<u16> = text.encode_utf16().chain(std::iter::once(0)).collect();
+    unsafe {
+        // Another app may hold the clipboard for a moment.
+        let mut opened = false;
+        for _ in 0..10 {
+            if OpenClipboard(None).is_ok() {
+                opened = true;
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(30));
+        }
+        if !opened {
+            return false;
+        }
+        let ok = (|| -> Option<()> {
+            EmptyClipboard().ok()?;
+            let mem: HGLOBAL = GlobalAlloc(GMEM_MOVEABLE, wide.len() * 2).ok()?;
+            let ptr = GlobalLock(mem) as *mut u16;
+            if ptr.is_null() {
+                let _ = GlobalFree(Some(mem));
+                return None;
+            }
+            std::ptr::copy_nonoverlapping(wide.as_ptr(), ptr, wide.len());
+            let _ = GlobalUnlock(mem);
+            // On success the clipboard owns the memory.
+            if SetClipboardData(CF_UNICODETEXT, Some(HANDLE(mem.0))).is_err() {
+                let _ = GlobalFree(Some(mem));
+                return None;
+            }
+            Some(())
+        })()
+        .is_some();
+        let _ = CloseClipboard();
+        ok
+    }
+}
+
+#[cfg(not(windows))]
+pub fn copy_text(_text: &str) -> bool {
     false
 }
