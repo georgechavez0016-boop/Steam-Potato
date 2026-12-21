@@ -63,9 +63,9 @@ body[data-theme="glass"] .place.current { font-weight: 700; }
 body[data-theme="glass"] .place.current::after { background: #fff; }
 body[data-theme="glass"] .live { border-radius: 36px; }
 body[data-theme="glass"] .live-art { border-radius: 24px; }
-body[data-theme="glass"] .live-art:not([style*="background:#"]),
+body[data-theme="glass"] .live.media .media-art,
 body[data-theme="glass"] .live-art[style*="#263042"] { background: linear-gradient(135deg, rgba(99,102,241,.6), rgba(20,184,166,.5)) !important; }
-body[data-theme="glass"] .live-title { font-weight: 700; letter-spacing: -1px; font-size: 54px; }
+body[data-theme="glass"] .live:not(.media) .live-title { font-weight: 700; letter-spacing: -1px; font-size: 54px; }
 body[data-theme="glass"] .clock .time { letter-spacing: -5px; font-size: 150px; }
 body[data-theme="glass"] .pill { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.2); }
 body[data-theme="glass"] .pill.primary { background: #fff; color: #0A0F1E; }
@@ -100,7 +100,7 @@ body[data-theme="blocks"] .live-art { border-radius: 20px; }
 body[data-theme="blocks"] .live-art[style*="#263042"] { background: #0F0F23 !important; }
 body[data-theme="blocks"] .live-tag { color: #FFE4E6; }
 body[data-theme="blocks"] .live-tag::before { background: #FFE4E6; }
-body[data-theme="blocks"] .live-title { font-family: var(--display); font-weight: 400; font-size: 60px; }
+body[data-theme="blocks"] .live:not(.media) .live-title { font-family: var(--display); font-weight: 400; font-size: 60px; }
 body[data-theme="blocks"] .live-sub { color: #FFE4E6; }
 body[data-theme="blocks"] .live .pill { background: rgba(15,15,35,.25); color: #fff; }
 body[data-theme="blocks"] .live .pill.primary { background: #0F0F23; }
@@ -127,3 +127,12 @@ body[data-theme="blocks"] .rail-item.cur { background: #E11D48; color: #fff; }
 body[data-theme="blocks"] .rail-item.cur::before { background: #fff; }
 body[data-theme="blocks"] .set-pane h2, body[data-theme="blocks"] .layer-head h1 { font-family: var(--display); font-weight: 400; }
 body[data-theme="blocks"] .optsheet { background: #15152B; }
+
+/* The music card (#42) on the red card. */
+body[data-theme="blocks"] .live.media .live-title { font-family: var(--display); font-weight: 400; }
+body[data-theme="blocks"] .live.media .media-art { background: #0F0F23; }
+body[data-theme="blocks"] .media-sub, body[data-theme="blocks"] .media-prog { color: #FFE4E6; }
+body[data-theme="blocks"] .media-track { background: rgba(255,255,255,.3); }
+body[data-theme="blocks"] .media-fill { background: #fff; }
+body[data-theme="blocks"] .media-btn { background: #0F0F23; }
+body[data-theme="blocks"] .media-btn.play { background: #fff; }
