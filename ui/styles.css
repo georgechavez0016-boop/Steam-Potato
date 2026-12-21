@@ -182,12 +182,12 @@ body.pointer .pointer-hint { display: block; }
 #services .tile-face .letter { font-size: 86px; }
 #services .tile-name { font-size: 24px; line-height: 1.2; }
 #services .mouse-badge { right: 12px; bottom: 12px; width: 44px; height: 44px; }
-.cast { background: var(--panel); border-radius: 26px; padding: 16px 28px; display: flex; align-items: center; gap: 24px; }
-.cast .head { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cast { background: var(--panel); border-radius: 24px; padding: 12px 24px; width: fit-content; max-width: 100%; margin: 0 auto; display: flex; align-items: center; gap: 24px; }
+.cast .head { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; }
 .cast .head .tag { color: var(--good); font-size: 22px; font-weight: 600; line-height: 1.15; }
-.cast .head .title { font-family: var(--display); font-size: 30px; font-weight: 600; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cast .opts { margin-left: auto; display: flex; gap: 12px; flex-wrap: nowrap; }
-.cast .pill { padding: 12px 22px; }
+.cast .head .title { font-family: var(--display); font-size: 28px; font-weight: 600; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cast .opts { display: flex; align-items: center; gap: 12px; flex-wrap: nowrap; }
+.cast .pill { padding: 10px 20px; line-height: 1.2; }
 
 /* ---------- Full-screen layers: pairing, ambient ---------- */
 .layer { position: absolute; inset: 0; background: var(--bg); display: none; padding: 52px 96px 48px; z-index: 40; flex-direction: column; gap: 28px; }
