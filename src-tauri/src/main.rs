@@ -283,6 +283,26 @@ async fn set_mute(muted: bool) -> Value {
     json!(audio::set_mute(muted))
 }
 
+/// What's playing in other apps (issue #42); null when nothing is.
+#[tauri::command]
+async fn media_now() -> Value {
+    json!(win::media::current().unwrap_or(None))
+}
+
+/// Play/pause/skip in the app that's playing: "toggle", "play", "pause", "next", "prev".
+#[tauri::command]
+async fn media_control(what: String) -> bool {
+    win::media::control(&what).unwrap_or(false)
+}
+
+/// Bring the playing app's window to the front ("Open Spotify").
+#[tauri::command]
+async fn media_open() -> bool {
+    let Some(h) = win::media::current().ok().flatten().and_then(|m| win::media::find_window(&m)) else { return false };
+    actions::switch_to(h);
+    true
+}
+
 #[tauri::command]
 async fn list_outputs() -> Value {
     json!(audio::outputs())
@@ -498,6 +518,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     actions::watch_big_picture();
     actions::main_thread_heartbeat();
     updates::spawn_checker();
+    win::media::start_watch();
     open_at_start(std::env::args().any(|a| a == "--startup"));
     Ok(())
 }
@@ -571,6 +592,9 @@ fn with_commands(b: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
         unpin,
         hide_menu,
         now_playing_close,
+        media_now,
+        media_control,
+        media_open,
         list_windows,
         focus_window,
         close_window,
