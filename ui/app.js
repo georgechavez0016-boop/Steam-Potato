@@ -12,6 +12,10 @@ const ACTIONS = {
   "np-resume": () => invoke("hide_menu", { resume: true }),
   "np-close": async () => { await invoke("now_playing_close", { force: false }); note("Asked it to close"); },
   "np-force": () => note(`Hold ${btnName("y")} to force close`),
+  "media-prev": () => mediaControl("prev"),
+  "media-toggle": () => mediaControl("toggle"),
+  "media-next": () => mediaControl("next"),
+  "media-open": async () => { if (!(await invoke("media_open"))) note(`Couldn't find ${ui.media ? ui.media.app : "its"} window`); },
   "win": (n) => invoke("focus_window", { hwnd: Number(n.dataset.hwnd) }),
   "mouse": () => invoke("mouse_mode"),
   "keyboard": () => invoke("open_keyboard"),
@@ -150,6 +154,10 @@ const PAD = {
   rb: () => { if (canSwitchTab()) cycleTab(1); },
   // A tap of Start (it acts on release, so Steam's long-press never starts).
   start: () => { if (canSwitchTab()) openOptions(); },
+  // Music shortcuts, only while the menu is open (#42).
+  lt: () => mediaControl("prev"),
+  rt: () => mediaControl("next"),
+  rs: () => mediaControl("toggle"),
 };
 
 // ---------- Events from Rust ----------
@@ -167,13 +175,14 @@ listen("mode", ({ mode }) => {
   if (mode === "hidden" || mode === "mouse") Motion.menuOut();
   else if (mode === "menu") Motion.menuIn();
 });
+listen("media", (m) => setMedia(m));
 listen("goto", ({ tab }) => showTab(tab));
 listen("bt-devices", (list) => { btFound = list || []; renderBt(); });
 listen("shown", () => {
   Motion.menuIn();
   ui.idleSince = Date.now();
   if (ui.layer === "ambient") stopAmbient();
-  refreshVolume(); refreshOutputs(); refreshDisplays(); loadPins();
+  refreshVolume(); refreshOutputs(); refreshDisplays(); loadPins(); refreshMedia();
   if (ui.tab === "windows") refreshWindows();
   if (ui.tab === "discord") placeDiscord();
   ensureFocus();
@@ -199,6 +208,7 @@ document.addEventListener("click", (e) => {
   $("#cast-title").textContent = `Cast to ${s.pcName || "this PC"}`;
   renderControllers(); renderLive();
   await loadPins();
+  refreshMedia();
   refreshVolume(); refreshOutputs();
   tick(); setInterval(tick, 10000);
   ensureFocus();
