@@ -32,6 +32,7 @@ things with a gamepad.
 | `src-tauri/src/state.rs`, `config.rs`, `settings.rs`, `migrate.rs` | Shared state, `config.json` load/validate, Settings page backend, data-folder migration from the old name |
 | `src-tauri/src/updates.rs` | Auto updates (tauri-plugin-updater) |
 | `src-tauri/src/remote.rs` + `src-tauri/phone/` | Phone remote: hand-rolled HTTP + WebSocket server on the LAN (port 47800+), QR pairing, phone web page |
+| `src-tauri/src/steamfix.rs`, `steamfix_edit.rs`, `vdf.rs`, `win/steamfix.rs` | Steam layout fix switch (Help > Steam setup): finds Steam's Desktop Layout files, applies the two fixes, backup/Undo, closes and restarts Steam and checks it's back on screen. `vdf.rs` reads/writes Valve's text KeyValues files |
 | `src-tauri/src/win/` | Windows-only pieces: apps/icons, window switching (`wins.rs`), audio, Bluetooth, display/HDR, power, wake, media (SMTC), Steam/Big Picture detection, input injection, DevTools (`cdp.rs`) for Discord/YouTube |
 | `ui/` | Menu (`index.html`, `app.js` + one file per tab), `keyboard.html` (on-screen keyboard), `toast.html` (pop-ups), `themes.css` |
 | `docs/spec.md`, `docs/roadmap.md` | v1 spec and milestones M0-M5 |
@@ -64,7 +65,8 @@ things with a gamepad.
 - Set `SP_BUILD=preview-NN` in the environment when building a test build, or
   Settings > About shows "(dev build)".
 - Test builds were handed over as zips named `steamed-potato-preview-NN.zip`
-  (last one: **preview 52**). Keep numbering from 53 so George's notes line up.
+  (last one: **preview 53**, the Steam layout fix switch). Keep numbering
+  from 54 so George's notes line up.
 - Code standards (`.claude/code-standards.local.md`): files under 400 lines
   (Rust up to 600 soft / 800 hard), functions under 50 lines, complexity
   under 15.
@@ -123,7 +125,18 @@ things with a gamepad.
 - **In Discord, never send Enter while testing.** It posts a real message in
   George's server. Typing uses DevTools `insertText` (`win/cdp.rs`).
 - Steam's "Action Set Activated" toast and right stick moving the mouse come
-  from Steam Desktop Layout, not the app; fixes are in the setup guide.
+  from Steam Desktop Layout, not the app. Help > Steam setup has a switch
+  that fixes both (and the setup guide has the manual steps). How Steam
+  stores it, checked on George's PC in Dec 2026: Desktop Layout = app id
+  `413080`; `Steam Controller Configs\<account>\config\configset_controller_<type>.vdf`
+  has `"413080" { "autosave" "1" }` once edited, and the layout is
+  `config\413080\controller_<type>.vdf`; unedited, Steam uses
+  `controller_base\desktop_<type>.vdf`. A Steam Controller 2 ("triton") uses
+  the Steam Deck's **neptune** files. "None" on a stick is stored as
+  `"right_joystick inactive"` in each preset's `group_source_bindings`.
+  Steam must be closed while these files are written (it overwrites them),
+  so the switch closes Steam with `steam.exe -shutdown` and restarts it.
+  The format is undocumented: re-check after big Steam updates.
 - Steam Controller 2: SDL 3.4.22's driver reports both trackpads, clicks and
   battery. Trackpad haptics are sent as HID output report `0x82`
   `[side, cmd, gain]` (side 0 left, 1 right, 2 both) through a second
@@ -146,12 +159,15 @@ Owner to-dos:
 Untested on real hardware:
 - Xbox and Switch pads (#9), pairing a second Bluetooth pad (#19).
 - Preview 52 (phone remote: LAN-only peers, "set network to Private" note).
+- Preview 53 (Steam layout fix switch): apply, Undo, and Steam coming back
+  on screen after the restart.
 - Installer: clean install, uninstall both ways, install over a preview (#30).
 - Two-week couch test (#31), footprint checks (#32).
 
-GitHub issues: many open issues in M3, M4 and the backlog are already built
-(for example #17, #20, #21, #22-#28, #34 phone remote, #39 Settings, #40
-updates, #42 music card). Check with George before closing them.
+GitHub issues (open on 21 Dec 2026): M3 #19, #20; M4 #23, #25, #28; M5 #9,
+#29-#33; backlog #35-#38, #40, #41, #43. Several of these are already built
+(#20 low battery, #23 Watch, #25 sound output, #28 wake check, #29 release
+CI, #40 updates). Check with George before closing them.
 
 Backlog after v1: performance chip, profiles, recent games row / game
 launcher, quick shelf overlay, iPhone casting.
