@@ -84,6 +84,25 @@ fn agent() -> ureq::Agent {
     ureq::AgentBuilder::new().timeout(Duration::from_secs(8)).user_agent(UA).build()
 }
 
+fn download_icon(a: &ureq::Agent, url: &str) -> Option<(u32, &'static str, Vec<u8>)> {
+    let r = a.get(url).call().ok()?;
+    let mut bytes = Vec::new();
+    r.into_reader().take(MAX_BYTES).read_to_end(&mut bytes).ok()?;
+    let mut ext = sniff(&bytes)?;
+    if ext == "ico" {
+        if let Some(png) = largest_png_in_ico(&bytes) {
+            bytes = png;
+            ext = "png";
+        }
+    }
+    Some((pixel_size(ext, &bytes), ext, bytes))
+}
+
+fn fallback_url(origin: &str) -> String {
+    let host = origin.trim_start_matches("https://");
+    format!("https://www.google.com/s2/favicons?domain={host}&sz=128")
+}
+
 fn fetch(origin: &str) -> Option<(&'static str, Vec<u8>)> {
     let a = agent();
     let mut candidates = Vec::new();
@@ -108,25 +127,16 @@ fn fetch(origin: &str) -> Option<(&'static str, Vec<u8>)> {
     // (the sizes a page claims aren't always right).
     let mut best: Option<(u32, &'static str, Vec<u8>)> = None;
     for (_, url) in candidates.into_iter().take(8) {
-        let Ok(r) = a.get(&url).call() else { continue };
-        let mut bytes = Vec::new();
-        if r.into_reader().take(MAX_BYTES).read_to_end(&mut bytes).is_err() {
-            continue;
-        }
-        let Some(mut ext) = sniff(&bytes) else { continue };
-        if ext == "ico" {
-            if let Some(png) = largest_png_in_ico(&bytes) {
-                bytes = png;
-                ext = "png";
-            }
-        }
-        let px = pixel_size(ext, &bytes);
+        let Some((px, ext, bytes)) = download_icon(&a, &url) else { continue };
         if best.as_ref().is_none_or(|b| px > b.0) {
             best = Some((px, ext, bytes));
         }
         if px >= 512 {
             break;
         }
+    }
+    if best.is_none() {
+        best = download_icon(&a, &fallback_url(origin));
     }
     best.map(|(_, e, b)| (e, b))
 }
@@ -361,5 +371,6 @@ mod tests {
         let m = r#"{"icons":[{"src":"icons/i512.png","sizes":"512x512"},{"src":"/m.png","sizes":"96x96","purpose":"monochrome"}]}"#;
         assert_eq!(manifest_icons(m, "https://www.x.com/static/manifest.json", "https://www.x.com"), vec![(512, "https://www.x.com/static/icons/i512.png".into())]);
         assert_eq!(manifest_links(r#"<link rel="manifest" href="/manifest.json">"#, "https://www.x.com"), vec!["https://www.x.com/manifest.json".to_string()]);
+        assert_eq!(fallback_url("https://www.crunchyroll.com"), "https://www.google.com/s2/favicons?domain=www.crunchyroll.com&sz=128");
     }
 }
