@@ -30,6 +30,7 @@ const ACTIONS = {
   "disp-keep": () => keepDisplay(),
   "disp-revert": () => revertDisplay(),
   "pair": () => openPairing(),
+  "phone": () => openPhone(),
   "mute": () => toggleMute(),
   "set-output": (n) => setOutput(n),
   "sleep": () => { closeLayer(); invoke("power_action", { action: "sleep" }); },
@@ -54,6 +55,7 @@ function back() {
   if (ui.layer === "ambient") return stopAmbient();
   if (ui.layer === "disp-confirm") return revertDisplay();
   if (ui.layer === "update-prompt") return updateLater();
+  if (ui.layer === "phone-pair") return closePhone();
   if (ui.layer) return closeLayer();
   if (ui.mode === "pointer") return setPointer(false);
   if (ui.tab !== "home") return showTab("home");
@@ -120,6 +122,7 @@ function onPad({ b }) {
   if (ui.layer === "ambient") { stopAmbient(); return; }
   if (ui.mode === "pointer") { onPointerPad(b); return; }
   if (updatePad(b)) return;
+  if (phonePad(b)) return;
   if (setupPad(b)) return;
   if (settingsPad(b)) return;
   const run = PAD[b];
@@ -205,6 +208,7 @@ document.addEventListener("click", (e) => {
   applyGlyphs();
   ui.nowPlaying = s.nowPlaying || null;
   ui.ambientMinutes = s.ambientMinutes ?? 10;
+  applyTheme(s.theme);
   $("#cast-title").textContent = `Cast to ${s.pcName || "this PC"}`;
   renderControllers(); renderLive();
   await loadPins();

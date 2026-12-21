@@ -7,6 +7,7 @@ mod input;
 mod log;
 mod memory;
 mod migrate;
+mod remote;
 mod settings;
 mod state;
 mod updates;
@@ -34,6 +35,7 @@ async fn get_state() -> Value {
         "mode": state::mode(),
         "bigPicture": state::big_picture(),
         "ambientMinutes": cfg.ambient_minutes,
+        "theme": cfg.theme,
         "pcName": cfg.pc_name,
         "combo": cfg.combo,
     })
@@ -481,6 +483,25 @@ async fn update_later() {
     updates::later();
 }
 
+// ---------- Phone remote ----------
+
+/// The Phone card opened (QR code, address and code) or closed.
+#[tauri::command]
+async fn phone_pairing(open: bool) -> Value {
+    if open {
+        remote::open_pairing()
+    } else {
+        remote::close_pairing();
+        Value::Null
+    }
+}
+
+/// X on the Phone card: forget every paired phone. Returns how many.
+#[tauri::command]
+async fn phone_forget() -> usize {
+    remote::forget_all()
+}
+
 fn main() {
     // Before the log, settings or any web view open the folders.
     migrate::carry_over_old_folders();
@@ -519,6 +540,8 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     actions::main_thread_heartbeat();
     updates::spawn_checker();
     win::media::start_watch();
+    // Listen for paired phones again (not before anyone has paired one).
+    std::thread::spawn(remote::start_if_paired);
     open_at_start(std::env::args().any(|a| a == "--startup"));
     Ok(())
 }
@@ -638,5 +661,7 @@ fn with_commands(b: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
         install_update,
         skip_update,
         update_later,
+        phone_pairing,
+        phone_forget,
     ])
 }

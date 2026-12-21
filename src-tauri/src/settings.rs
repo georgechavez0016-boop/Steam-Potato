@@ -17,6 +17,7 @@ pub fn current() -> Value {
         "mode_toasts": c.mode_toasts,
         "ambient_minutes": c.ambient_minutes,
         "start_with_windows": c.start_with_windows,
+        "theme": c.theme,
         "setup_done": c.setup_done,
         "pc_name": c.pc_name,
         "update_check": c.update_check,
@@ -25,6 +26,9 @@ pub fn current() -> Value {
         "config_error": crate::config::load_error(),
     })
 }
+
+/// The looks the menu has (ui/themes.css).
+pub const THEMES: [&str; 3] = ["glass", "classic", "blocks"];
 
 /// Change one setting. Values outside the allowed range are refused, so a
 /// stray press can't leave the menu unreachable. Returns the new settings.
@@ -79,6 +83,10 @@ pub fn set(key: &str, value: &Value) -> Result<Value, String> {
             state::update_config(|c| c.start_with_windows = v);
             apply_autostart(v);
         }
+        "theme" => {
+            let v = value.as_str().filter(|v| THEMES.contains(v)).ok_or_else(bad)?;
+            state::update_config(|c| c.theme = v.to_string());
+        }
         "update_check" => {
             let v = value.as_bool().ok_or_else(bad)?;
             state::update_config(|c| c.update_check = v);
@@ -119,8 +127,8 @@ pub fn diagnostics() -> String {
         out.push_str(&format!("  {} ({}), player {}, battery {}{}{}\n", p.name, p.kind, p.player, p.battery, if p.charging { ", charging" } else { "" }, if p.wired { ", wired" } else { "" }));
     }
     out.push_str(&format!(
-        "Settings: combo {:?} hold {} ms, mouse speed {}, haptics {} ({} dB), low battery {}%, mode pop-ups {}, ambient {} min, start with Windows {}, update checks {}\n",
-        c.combo, c.combo_hold_ms, c.mouse_speed, c.haptics, c.haptic_gain, c.low_battery_percent, c.mode_toasts, c.ambient_minutes, c.start_with_windows, c.update_check
+        "Settings: combo {:?} hold {} ms, mouse speed {}, haptics {} ({} dB), low battery {}%, mode pop-ups {}, ambient {} min, start with Windows {}, update checks {}, theme {}\n",
+        c.combo, c.combo_hold_ms, c.mouse_speed, c.haptics, c.haptic_gain, c.low_battery_percent, c.mode_toasts, c.ambient_minutes, c.start_with_windows, c.update_check, c.theme
     ));
     out.push_str(&format!("Pins: {}\n", c.pins.iter().map(|p| p.name.as_str()).collect::<Vec<_>>().join(", ")));
     out.push_str(&format!("Watch: {}\n", c.services.iter().map(|s| s.name.as_str()).collect::<Vec<_>>().join(", ")));

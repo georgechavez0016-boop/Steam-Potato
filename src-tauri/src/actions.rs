@@ -332,7 +332,7 @@ pub fn open_keyboard() {
         }
     });
     state::set_mode(Mode::Keyboard);
-    state::emit_to("osk", "opened", serde_json::json!({}));
+    state::emit_to("osk", "opened", serde_json::json!({ "theme": state::config().theme }));
 }
 
 pub fn close_keyboard() {
@@ -499,13 +499,24 @@ pub fn show_discord(x: f64, y: f64, w: f64, h: f64) {
     drop(app);
     crate::memory::discord_hidden(false);
     std::thread::spawn(move || {
+        let Some(win) = a.get_window("main") else { return };
+        // The menu is drawn for 1080p and scaled to the screen; zoom Discord
+        // the same way on bigger logical screens (a 4K TV at 100%), so its text
+        // isn't half the size of the menu around it. Never below 100%.
+        let zoom = win
+            .inner_size()
+            .ok()
+            .zip(win.scale_factor().ok())
+            .map(|(s, f)| s.to_logical::<f64>(f))
+            .map(|s| (s.width / 1920.0).min(s.height / 1080.0).max(1.0))
+            .unwrap_or(1.0);
         if let Some(wv) = a.get_webview(DISCORD_LABEL) {
             let _ = wv.set_position(LogicalPosition::new(x, y));
             let _ = wv.set_size(LogicalSize::new(w, h));
+            let _ = wv.set_zoom(zoom);
             let _ = wv.show();
             return;
         }
-        let Some(win) = a.get_window("main") else { return };
         let url = "https://discord.com/app".parse().unwrap();
         // Discord keeps you signed in through its own cookies in our WebView2 profile.
         // Its own WebView2 environment (own browser and GPU processes), so
@@ -515,7 +526,10 @@ pub fn show_discord(x: f64, y: f64, w: f64, h: f64) {
             builder = builder.data_directory(std::path::PathBuf::from(local).join("SteamedPotato").join("discord-webview"));
         }
         match win.add_child(builder, LogicalPosition::new(x, y), LogicalSize::new(w, h)) {
-            Ok(wv) => allow_discord_media(&wv),
+            Ok(wv) => {
+                let _ = wv.set_zoom(zoom);
+                allow_discord_media(&wv)
+            }
             Err(e) => state::emit_main("note", serde_json::json!({ "text": format!("Discord didn't open: {e}") })),
         }
     });
@@ -619,7 +633,7 @@ static TOAST_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::n
 
 fn show_toast(title: &str, body: &str, ms: u64, small: bool) {
     let Some(app) = state::app().cloned() else { return };
-    let q = format!("toast.html?t={}&b={}{}", enc(title), enc(body), if small { "&s=1" } else { "" });
+    let q = format!("toast.html?t={}&b={}&th={}{}", enc(title), enc(body), enc(&state::config().theme), if small { "&s=1" } else { "" });
     let (tw, th) = if small { (460.0, 104.0) } else { (520.0, 132.0) };
     let a = app.clone();
     // Build off the main thread: creating a webview waits on the main thread,
@@ -655,7 +669,12 @@ fn show_toast(title: &str, body: &str, ms: u64, small: bool) {
                 let scale = mon.scale_factor();
                 let size = mon.size().to_logical::<f64>(scale);
                 let pos = mon.position().to_logical::<f64>(scale);
-                let _ = w.set_position(LogicalPosition::new(pos.x + size.width - tw - 40.0, pos.y + 40.0));
+                // Sizes above are for a 1080p screen at 100%: grow or shrink with
+                // the screen, so a 4K TV at 100% or 720p at 150% gets the same look.
+                let k = (size.width / 1920.0).min(size.height / 1080.0).max(0.5);
+                let (w2, h2, gap) = ((tw * k).round(), (th * k).round(), (40.0 * k).round());
+                let _ = w.set_size(LogicalSize::new(w2, h2));
+                let _ = w.set_position(LogicalPosition::new(pos.x + size.width - w2 - gap, pos.y + gap));
             }
             no_activate(&w);
             let _ = w.show();

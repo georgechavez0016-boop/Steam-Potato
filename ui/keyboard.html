@@ -4,9 +4,12 @@
 <meta charset="utf-8">
 <title>Steamed Potato keyboard</title>
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="themes.css">
 <style>
   body { background: #0D1117; }
-  #kb { position: absolute; inset: 0; padding: 18px 40px 16px; display: flex; flex-direction: column; gap: 12px; border-top: 2px solid #647083; }
+  /* Drawn at 1920 wide (the bottom 42% of a 1080p screen) and scaled to the
+     window, like the menu, so it looks the same from 720p to 4K at any Windows scaling. */
+  #kb { position: absolute; left: 0; top: 0; width: 1920px; height: 454px; transform-origin: 0 0; padding: 18px 40px 16px; display: flex; flex-direction: column; gap: 12px; border-top: 2px solid #647083; }
   .top { display: flex; justify-content: space-between; align-items: center; font-size: 22px; color: #9AA4B2; }
   .top b { color: #E9EDF2; }
   .rows { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
@@ -26,7 +29,7 @@
   .preview .mode { font-size: 22px; color: #9AA4B2; }
 </style>
 </head>
-<body>
+<body data-theme="glass">
 <div id="kb">
   <div class="preview"><span class="text empty" id="preview">Typing into the app in front</span><span class="mode" id="mode-name">abc</span></div>
   <div class="rows" id="rows"></div>
@@ -139,8 +142,20 @@ ME.listen("point", ({ payload: { x, y } }) => {
   const ny = [...row.parentElement.children].indexOf(row), nx = [...row.children].indexOf(key);
   if (nx !== fx || ny !== fy) { fx = nx; fy = ny; render(); }
 });
-ME.listen("opened", () => { shift = false; layout = "abc"; typed = 0; text = ""; showText(); render(); });
+ME.listen("opened", ({ payload }) => {
+  document.body.dataset.theme = ["glass", "classic", "blocks"].includes(payload && payload.theme) ? payload.theme : "glass";
+  shift = false; layout = "abc"; typed = 0; text = ""; showText(); render(); });
 render();
+// Scale the 1920 x 454 design to the window; any extra width (ultrawide) widens the keyboard.
+function fit() {
+  const k = Math.min(innerWidth / 1920, innerHeight / 454);
+  const kb = document.getElementById("kb");
+  kb.style.width = `${innerWidth / k}px`;
+  kb.style.height = `${innerHeight / k}px`;
+  kb.style.transform = `scale(${k})`;
+}
+addEventListener("resize", fit);
+fit();
 </script>
 </body>
 </html>
