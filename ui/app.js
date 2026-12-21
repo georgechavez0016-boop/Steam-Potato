@@ -163,23 +163,38 @@ const PAD = {
   rs: () => { if (!ui.layer) mediaControl("toggle"); },
 };
 
+let tickTimer = 0;
+const isAsleep = (m = ui.mode) => m === "hidden" || m === "mouse" || m === "media";
+function syncTick() {
+  clearInterval(tickTimer);
+  tickTimer = 0;
+  if (!isAsleep()) { tick(); tickTimer = setInterval(tick, 10000); }
+}
+
 // ---------- Events from Rust ----------
 listen("pad", onPad);
 listen("pad-kind", ({ kind }) => setPadKind(kind));
 listen("pad-hold", onHold);
 listen("pad-up", onPadUp);
-listen("controllers", (list) => { ui.controllers = list || []; renderControllers(); });
-listen("now-playing", (np) => { ui.nowPlaying = np; renderLive(); });
+listen("controllers", (list) => { ui.controllers = list || []; if (!isAsleep()) renderControllers(); });
+listen("now-playing", (np) => { ui.nowPlaying = np; if (!isAsleep()) renderLive(); });
 listen("mode", ({ mode }) => {
+  const wasAsleep = isAsleep();
   ui.mode = mode;
+  const asleep = isAsleep();
   // Show the cursor whenever the stick drives it (Discord pointer or mouse mode).
   document.body.classList.toggle("pointer", mode === "pointer" || mode === "mouse");
-  document.body.classList.toggle("asleep", mode === "hidden" || mode === "mouse");
-  if (mode === "hidden" || mode === "mouse") Motion.menuOut();
+  document.body.classList.toggle("asleep", asleep);
+  if (asleep) Motion.menuOut();
   else if (mode === "menu") Motion.menuIn();
+  if (wasAsleep && !asleep) { renderControllers(); renderLive(); }
+  syncTick();
   syncMediaTimer();
 });
-listen("media", (m) => setMedia(m));
+listen("media", (m) => {
+  if (isAsleep()) ui.media = m && m.title ? m : null;
+  else setMedia(m);
+});
 listen("goto", ({ tab }) => showTab(tab));
 listen("bt-devices", (list) => { btFound = list || []; renderBt(); });
 listen("shown", () => {
@@ -204,6 +219,9 @@ document.addEventListener("click", (e) => {
 (async function start() {
   fit();
   const s = (await invoke("get_state")) || {};
+  ui.mode = s.mode || "menu";
+  document.body.classList.toggle("pointer", ui.mode === "pointer" || ui.mode === "mouse");
+  document.body.classList.toggle("asleep", isAsleep());
   ui.controllers = s.controllers || [];
   if (ui.controllers[0]) padKind = ui.controllers[0].kind; // until a button is pressed
   applyGlyphs();
@@ -215,7 +233,7 @@ document.addEventListener("click", (e) => {
   await loadPins();
   refreshMedia();
   refreshVolume(); refreshOutputs();
-  tick(); setInterval(tick, 10000);
+  syncTick();
   ensureFocus();
 })();
 listen("note", ({ text }) => note(text));
