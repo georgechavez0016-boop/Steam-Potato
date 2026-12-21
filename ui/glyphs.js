@@ -12,10 +12,10 @@ const SHAPES = {
 };
 // Per family: [label, colour] for each button. Colour null = plain text colour.
 const GLYPHS = {
-  xbox: { a: ["A", "#7BD36C"], b: ["B", "#F07067"], x: ["X", "#6AA8F0"], y: ["Y", "#F2C94C"], lb: ["LB"], rb: ["RB"] },
-  playstation: { a: [SHAPES.cross, "#8FB0F0"], b: [SHAPES.circle, "#F08A90"], x: [SHAPES.square, "#E29AD4"], y: [SHAPES.triangle, "#7FD8B4"], lb: ["L1"], rb: ["R1"] },
-  switch: { a: ["B"], b: ["A"], x: ["Y"], y: ["X"], lb: ["L"], rb: ["R"] },
-  steam: { a: ["A"], b: ["B"], x: ["X"], y: ["Y"], lb: ["L1"], rb: ["R1"] },
+  xbox: { a: ["A", "#7BD36C"], b: ["B", "#F07067"], x: ["X", "#6AA8F0"], y: ["Y", "#F2C94C"], lb: ["LB"], rb: ["RB"], lt: ["LT"], rt: ["RT"], rs: ["RS"] },
+  playstation: { a: [SHAPES.cross, "#8FB0F0"], b: [SHAPES.circle, "#F08A90"], x: [SHAPES.square, "#E29AD4"], y: [SHAPES.triangle, "#7FD8B4"], lb: ["L1"], rb: ["R1"], lt: ["L2"], rt: ["R2"], rs: ["R3"] },
+  switch: { a: ["B"], b: ["A"], x: ["Y"], y: ["X"], lb: ["L"], rb: ["R"], lt: ["ZL"], rt: ["ZR"], rs: ["RS"] },
+  steam: { a: ["A"], b: ["B"], x: ["X"], y: ["Y"], lb: ["L1"], rb: ["R1"], lt: ["L2"], rt: ["R2"], rs: ["R3"] },
 };
 GLYPHS.generic = GLYPHS.xbox;
 let padKind = "xbox";
