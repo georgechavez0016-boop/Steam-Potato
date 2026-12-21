@@ -598,3 +598,45 @@ fn media_key(name: &str) {
     };
     inject::key(vk);
 }
+
+/// A button pressed on the phone remote's Remote tab: acts as if a controller
+/// pressed it. "menu" opens or hides the menu, like the combo. With the menu
+/// hidden, directions, A and B become arrow keys, Enter and Esc for the app in front.
+pub fn remote_press(name: &str) {
+    const KNOWN: [&str; 9] = ["up", "down", "left", "right", "a", "b", "x", "y", "start"];
+    if name == "menu" {
+        crate::actions::toggle_menu();
+        return;
+    }
+    let Some(name) = KNOWN.iter().copied().find(|k| *k == name) else { return };
+    let mode = state::mode();
+    match mode {
+        Mode::Hidden => {
+            let vk = match name {
+                "up" => inject::VK_UP,
+                "down" => inject::VK_DOWN,
+                "left" => inject::VK_LEFT,
+                "right" => inject::VK_RIGHT,
+                "a" => inject::VK_RETURN,
+                "b" => inject::VK_ESCAPE,
+                "x" => inject::VK_SPACE,
+                _ => return,
+            };
+            inject::key(vk);
+        }
+        Mode::Mouse => match name {
+            "a" => {
+                inject::mouse_button(true, true);
+                inject::mouse_button(true, false);
+            }
+            "x" => {
+                inject::mouse_button(false, true);
+                inject::mouse_button(false, false);
+            }
+            "b" => crate::actions::show_menu(),
+            "y" => crate::actions::open_keyboard(),
+            _ => {}
+        },
+        _ => on_named(mode, name, true),
+    }
+}
