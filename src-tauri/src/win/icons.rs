@@ -7,7 +7,25 @@ use std::sync::Mutex;
 use windows::core::{HSTRING, PCWSTR};
 use windows::Win32::Foundation::SIZE;
 use windows::Win32::Graphics::Gdi::*;
+use windows::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE};
 use windows::Win32::UI::Shell::*;
+
+struct ComGuard(bool);
+
+impl ComGuard {
+    fn init() -> Self {
+        let hr = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE) };
+        Self(hr.is_ok())
+    }
+}
+
+impl Drop for ComGuard {
+    fn drop(&mut self) {
+        if self.0 {
+            unsafe { CoUninitialize() };
+        }
+    }
+}
 
 #[derive(Clone, Debug, Default, serde::Serialize)]
 pub struct Icon {
@@ -24,9 +42,11 @@ pub fn for_path(path: &str) -> Icon {
     if let Some(hit) = CACHE.lock().unwrap().get_or_insert_with(HashMap::new).get(path) {
         return hit.clone();
     }
-    let icon = unsafe { load(path, 256) }.unwrap_or_default();
-    CACHE.lock().unwrap().get_or_insert_with(HashMap::new).insert(path.to_string(), icon.clone());
-    icon
+    if let Some(icon) = unsafe { load(path, 256) } {
+        CACHE.lock().unwrap().get_or_insert_with(HashMap::new).insert(path.to_string(), icon.clone());
+        return icon;
+    }
+    Icon::default()
 }
 
 /// A smaller icon that isn't kept in the cache, for long lists like the app picker.
@@ -35,6 +55,7 @@ pub fn uncached(path: &str, size: i32) -> Icon {
 }
 
 unsafe fn load(path: &str, size: i32) -> Option<Icon> {
+    let _com = ComGuard::init();
     let item: IShellItemImageFactory = SHCreateItemFromParsingName(PCWSTR(HSTRING::from(path).as_ptr()), None).ok()?;
     let hbmp = item.GetImage(SIZE { cx: size, cy: size }, SIIGBF_ICONONLY | SIIGBF_BIGGERSIZEOK).ok()?;
     let out = bitmap_to_icon(hbmp);
@@ -48,6 +69,9 @@ unsafe fn bitmap_to_icon(hbmp: HBITMAP) -> Option<Icon> {
         return None;
     }
     let (w, h) = (bm.bmWidth, bm.bmHeight);
+    if w <= 0 || h <= 0 || w > 4096 || h > 4096 {
+        return None;
+    }
     let mut info = BITMAPINFO {
         bmiHeader: BITMAPINFOHEADER {
             biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
@@ -60,8 +84,11 @@ unsafe fn bitmap_to_icon(hbmp: HBITMAP) -> Option<Icon> {
         },
         ..Default::default()
     };
-    let mut bgra = vec![0u8; (w * h * 4) as usize];
+    let mut bgra = vec![0u8; (w as usize) * (h as usize) * 4];
     let dc = GetDC(None);
+    if dc.is_invalid() {
+        return None;
+    }
     let rows = GetDIBits(dc, hbmp, 0, h as u32, Some(bgra.as_mut_ptr() as *mut _), &mut info, DIB_RGB_COLORS);
     ReleaseDC(None, dc);
     if rows == 0 {

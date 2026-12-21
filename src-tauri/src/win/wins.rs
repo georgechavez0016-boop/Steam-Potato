@@ -87,11 +87,14 @@ unsafe fn info(h: HWND) -> WinInfo {
 /// Open app windows, front-most first.
 pub fn list() -> Vec<WinInfo> {
     unsafe extern "system" fn cb(h: HWND, l: LPARAM) -> BOOL {
-        let v = &mut *(l.0 as *mut Vec<HWND>);
-        if is_app_window(h) {
-            v.push(h);
-        }
-        TRUE
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let v = &mut *(l.0 as *mut Vec<HWND>);
+            if is_app_window(h) {
+                v.push(h);
+            }
+            TRUE
+        }))
+        .unwrap_or(TRUE)
     }
     let mut hs: Vec<HWND> = Vec::new();
     unsafe {
@@ -114,12 +117,15 @@ pub fn foreground() -> Option<WinInfo> {
 /// The first app window whose title contains `needle`.
 pub fn find_title(needle: &str) -> Option<HWND> {
     unsafe extern "system" fn cb(h: HWND, l: LPARAM) -> BOOL {
-        let (needle, out) = &mut *(l.0 as *mut (&str, Option<HWND>));
-        if IsWindowVisible(h).as_bool() && title_of(h).contains(*needle) {
-            *out = Some(h);
-            return FALSE;
-        }
-        TRUE
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let (needle, out) = &mut *(l.0 as *mut (&str, Option<HWND>));
+            if IsWindowVisible(h).as_bool() && title_of(h).contains(*needle) {
+                *out = Some(h);
+                return FALSE;
+            }
+            TRUE
+        }))
+        .unwrap_or(TRUE)
     }
     let mut ctx: (&str, Option<HWND>) = (needle, None);
     unsafe {
@@ -314,7 +320,10 @@ pub fn started_secs_ago(pid: u32) -> u64 {
         }
         let created = ((c.dwHighDateTime as u64) << 32) | c.dwLowDateTime as u64;
         // FILETIME counts 100 ns steps since 1601; Unix time starts 11644473600 s later.
-        let created_unix = created / 10_000_000 - 11_644_473_600;
+        let created_unix = (created / 10_000_000).saturating_sub(11_644_473_600);
+        if created_unix == 0 {
+            return 0;
+        }
         let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
         now.saturating_sub(created_unix)
     }
@@ -361,13 +370,16 @@ pub fn is_alive(h: isize) -> bool {
 /// finding whatever is left on screen when the menu should be hidden.
 pub fn own_visible() -> Vec<(HWND, String, String)> {
     unsafe extern "system" fn cb(h: HWND, l: LPARAM) -> BOOL {
-        let v = &mut *(l.0 as *mut Vec<HWND>);
-        let mut pid = 0u32;
-        GetWindowThreadProcessId(h, Some(&mut pid));
-        if pid == our_pid() && IsWindowVisible(h).as_bool() {
-            v.push(h);
-        }
-        TRUE
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let v = &mut *(l.0 as *mut Vec<HWND>);
+            let mut pid = 0u32;
+            GetWindowThreadProcessId(h, Some(&mut pid));
+            if pid == our_pid() && IsWindowVisible(h).as_bool() {
+                v.push(h);
+            }
+            TRUE
+        }))
+        .unwrap_or(TRUE)
     }
     let mut hs: Vec<HWND> = Vec::new();
     unsafe {

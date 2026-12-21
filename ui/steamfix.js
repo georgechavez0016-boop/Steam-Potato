@@ -24,7 +24,7 @@ async function loadSteamFix() {
 function steamFixText() {
   const st = steamFix.status;
   if (steamFix.busy) return "Restarting Steam. This can take a minute…";
-  if (steamFix.armed) return "Steam will close and restart. Anything running in Steam closes too. Press A again to go ahead, B to cancel.";
+  if (steamFix.armed) return `Steam will close and restart. Anything running in Steam closes too. Press ${btnName("a")} again to go ahead, ${btnName("b")} to cancel.`;
   if (steamFix.result) return steamFix.result;
   if (!st) return "Checking Steam…";
   if (!st.found) return "Steam isn't set up on this PC.";

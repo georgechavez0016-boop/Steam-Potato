@@ -40,10 +40,12 @@ impl Value {
     }
 }
 
+const MAX_DEPTH: usize = 64;
+
 /// Parse a whole file. The top level is returned as one block.
 pub fn parse(text: &str) -> Result<Value, String> {
     let mut p = Parser { s: text.as_bytes(), i: 0, line: 1 };
-    let pairs = p.pairs(true)?;
+    let pairs = p.pairs(true, 0)?;
     Ok(Value::Block(pairs))
 }
 
@@ -103,7 +105,10 @@ impl Parser<'_> {
         }
     }
 
-    fn pairs(&mut self, top: bool) -> Result<Vec<(String, Value)>, String> {
+    fn pairs(&mut self, top: bool, depth: usize) -> Result<Vec<(String, Value)>, String> {
+        if depth > MAX_DEPTH {
+            return Err(self.err("Too deeply nested"));
+        }
         let mut out = Vec::new();
         loop {
             self.skip();
@@ -120,15 +125,22 @@ impl Parser<'_> {
                     self.skip();
                     let value = if self.s.get(self.i) == Some(&b'{') {
                         self.i += 1;
-                        Value::Block(self.pairs(false)?)
+                        Value::Block(self.pairs(false, depth + 1)?)
                     } else {
                         Value::Str(self.token()?)
                     };
                     // A conditional like [$WIN32] may follow; Steam Input files don't use them.
                     self.skip();
                     if self.s.get(self.i) == Some(&b'[') {
+                        self.i += 1;
                         while self.i < self.s.len() && self.s[self.i] != b']' {
+                            if self.s[self.i] == b'\n' {
+                                self.line += 1;
+                            }
                             self.i += 1;
+                        }
+                        if self.i >= self.s.len() {
+                            return Err(self.err("Unclosed ["));
                         }
                         self.i += 1;
                     }
@@ -195,5 +207,13 @@ mod tests {
         assert_eq!(v.get_str("a"), Some("say \"x\""));
         assert_eq!(v.get_str("b"), Some("c"));
         assert!(parse("\"a\" {").is_err());
+    }
+
+    #[test]
+    fn depth_limit_and_conditionals() {
+        assert!(parse("\"a\" \"1\" [$WIN32]\n").is_ok());
+        assert!(parse("\"a\" \"1\" [$WIN32").is_err());
+        let deep = "\"k\" {\n".repeat(MAX_DEPTH + 2) + &"}".repeat(MAX_DEPTH + 2);
+        assert!(parse(&deep).is_err());
     }
 }

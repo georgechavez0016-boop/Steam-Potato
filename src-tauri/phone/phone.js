@@ -7,6 +7,7 @@ const $$ = (s) => [...document.querySelectorAll(s)];
 const TOKEN_KEY = "steamed-potato-token";
 let token = localStorage.getItem(TOKEN_KEY) || "";
 let ws = null;
+let reconnectTimer = 0;
 let failures = 0;
 let pcName = "";
 
@@ -58,15 +59,20 @@ function setStatus(on, text) {
 }
 
 function connect() {
-  ws = new WebSocket(`ws://${location.host}/ws?t=${encodeURIComponent(token)}`);
+  clearTimeout(reconnectTimer);
+  reconnectTimer = 0;
+  if (ws && (ws.readyState === 0 || ws.readyState === 1)) return;
+  const sock = new WebSocket(`ws://${location.host}/ws?t=${encodeURIComponent(token)}`);
+  ws = sock;
   let opened = false;
-  ws.onopen = () => { opened = true; failures = 0; setStatus(true, pcName || "Connected"); };
-  ws.onmessage = (e) => {
+  sock.onopen = () => { opened = true; failures = 0; setStatus(true, pcName || "Connected"); };
+  sock.onmessage = (e) => {
     let m; try { m = JSON.parse(e.data); } catch { return; }
     if (m.t === "hello") { pcName = m.pc || pcName; setStatus(true, pcName || "Connected"); showVolume(m.vol); }
     if (m.t === "vol") showVolume(m.vol);
   };
-  ws.onclose = async () => {
+  sock.onclose = async () => {
+    if (ws !== sock) return;
     ws = null;
     setStatus(false, "Reconnecting…");
     if (!opened) failures++;
@@ -77,7 +83,9 @@ function connect() {
         if (r.status === 403) { localStorage.removeItem(TOKEN_KEY); token = ""; return showPair("This phone was removed on the TV. Pair it again."); }
       } catch { setStatus(false, "Can't reach the PC"); }
     }
-    setTimeout(connect, Math.min(8000, 600 * (failures + 1)));
+    if (!token || ws) return;
+    clearTimeout(reconnectTimer);
+    reconnectTimer = setTimeout(connect, Math.min(8000, 600 * (failures + 1)));
   };
 }
 
@@ -87,7 +95,12 @@ function send(msg) {
 
 // Phones drop the connection when the screen turns off; come back fast.
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible" && token && (!ws || ws.readyState > 1)) { failures = 0; if (!ws) connect(); }
+  if (document.visibilityState === "visible" && token && (!ws || ws.readyState > 1)) {
+    failures = 0;
+    clearTimeout(reconnectTimer);
+    reconnectTimer = 0;
+    if (!ws) connect();
+  }
 });
 setInterval(() => send({ t: "getvol" }), 10000);
 
@@ -225,6 +238,8 @@ function showVolume(v) {
   $("#vol-num").textContent = v.level;
 }
 vol.addEventListener("pointerdown", () => { volDragging = true; });
+vol.addEventListener("pointerup", () => { volDragging = false; });
+vol.addEventListener("pointercancel", () => { volDragging = false; });
 vol.addEventListener("input", () => {
   $("#vol-num").textContent = vol.value;
   if (!volTimer) volTimer = setTimeout(() => { volTimer = 0; send({ t: "volume", v: Number(vol.value) }); }, 80);

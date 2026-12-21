@@ -34,11 +34,21 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Read the app version
+      - name: Read and verify the app version
         id: version
         shell: pwsh
         run: |
           $version = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          $cargoToml = Get-Content src-tauri/Cargo.toml -Raw
+          if ($cargoToml -notmatch '(?m)^version\s*=\s*"([^"]+)"') {
+            Write-Error "Could not read version from src-tauri/Cargo.toml"
+            exit 1
+          }
+          $cargoVer = $Matches[1]
+          if ($version -ne $cargoVer) {
+            Write-Error "Version mismatch: src-tauri/tauri.conf.json ($version) != src-tauri/Cargo.toml ($cargoVer)"
+            exit 1
+          }
           "version=$version" >> $env:GITHUB_OUTPUT
           if ($env:GITHUB_REF_TYPE -eq 'tag') {
             if ($env:GITHUB_REF_NAME -ne "v$version") {
@@ -53,15 +63,23 @@ jobs:
           # Shown in Settings > Copy diagnostics.
           "SP_BUILD=$build" >> $env:GITHUB_ENV
 
-      - name: Without the signing key, build without updater files
+      - name: Check updater signing key
+        id: signing
         shell: pwsh
         run: |
           if ($env:TAURI_SIGNING_PRIVATE_KEY) {
+            "has_key=true" >> $env:GITHUB_OUTPUT
             "TAURI_EXTRA_ARGS=" >> $env:GITHUB_ENV
           } else {
-            Write-Output "::warning::TAURI_SIGNING_PRIVATE_KEY isn't set, so this build has no .sig or latest.json and installed copies won't see it as an update."
-            '{ "bundle": { "createUpdaterArtifacts": false } }' | Set-Content -Path src-tauri/ci-no-updater.json
-            "TAURI_EXTRA_ARGS=--config src-tauri/ci-no-updater.json" >> $env:GITHUB_ENV
+            if ($env:GITHUB_REF_TYPE -eq 'tag') {
+              Write-Error "TAURI_SIGNING_PRIVATE_KEY is required for tagged releases so auto-updates (.sig and latest.json) are generated. See docs/updates.md."
+              exit 1
+            }
+            Write-Output "::warning::TAURI_SIGNING_PRIVATE_KEY isn't set, so this test build has no .sig or latest.json."
+            $noUpdater = Join-Path $env:RUNNER_TEMP "ci-no-updater.json"
+            '{ "bundle": { "createUpdaterArtifacts": false } }' | Set-Content -Path $noUpdater
+            "has_key=false" >> $env:GITHUB_OUTPUT
+            "TAURI_EXTRA_ARGS=--config $noUpdater" >> $env:GITHUB_ENV
           }
 
       - uses: dtolnay/rust-toolchain@stable
@@ -89,7 +107,7 @@ jobs:
             Already installed? Run the new setup over it; your settings, pins and Discord sign-in are kept.
           releaseDraft: false
           prerelease: false
-          uploadUpdaterJson: true
+          uploadUpdaterJson: ${{ steps.signing.outputs.has_key == 'true' }}
           updaterJsonPreferNsis: true
           uploadWorkflowArtifacts: true
           workflowArtifactNamePattern: steamed-potato-[version]-[platform]-[arch]-[bundle]

@@ -82,15 +82,15 @@ Object.assign(ACTIONS, {
   },
   "upd-check": async () => {
     const out = $("#upd-out");
-    out.textContent = "Checking…";
+    if (out) out.textContent = "Checking…";
     try {
       const info = await T.core.invoke("check_updates");
-      if (!info) { out.textContent = "You have the newest version."; return; }
-      out.textContent = `${info.version} is available.`;
-      closeLayer();
+      if (!info) { if (out && out.isConnected) out.textContent = "You have the newest version."; return; }
+      if (out && out.isConnected) out.textContent = `${info.version} is available.`;
+      if (ui.layer === "settings") closeLayer();
       openUpdatePrompt(info);
     } catch (e) {
-      out.textContent = String(e).slice(0, 120);
+      if (out && out.isConnected) out.textContent = String(e).slice(0, 120);
     }
   },
 });

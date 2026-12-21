@@ -71,8 +71,10 @@ Object.assign(ACTIONS, {
   "help-wake": () => helpWakeCheck(),
   "help-dns": async () => {
     const out = $("#dns-out");
+    if (!out) return;
     out.textContent = "Flushing…";
-    out.textContent = (await invoke("flush_dns")) ? "Done. Rejoin the call in the Discord tab." : "That didn't work. Try it from Command Prompt.";
+    const ok = await invoke("flush_dns");
+    if (out.isConnected) out.textContent = ok ? "Done. Rejoin the call in the Discord tab." : "That didn't work. Try it from Command Prompt.";
   },
   "help-copy": () => copyDiagnostics(),
 });
@@ -258,10 +260,10 @@ const SECTION_BODY = {
     readable(tip("Open or hide the menu", `Hold ${comboLabel()} from anywhere, even in a game.`)),
     readable(tip("Options", "Tap Start for options on what you're on, plus Settings and Help.")),
     readable(tip("Getting around", null, [
-      "D-pad or left stick moves. A opens, B goes back.",
-      "Bumpers switch between Home, Windows, Discord and Watch.",
-      "Y on a Home tile: open it in Mouse mode or not. X unpins.",
-      "Mouse mode: stick or trackpad moves the pointer, A clicks, X right-clicks, Y keyboard, B back to the menu.",
+      `D-pad or left stick moves. ${btnName("a")} opens, ${btnName("b")} goes back.`,
+      `Bumpers (${btnName("lb")}/${btnName("rb")}) switch between Home, Windows, Discord and Watch.`,
+      `${btnName("y")} on a Home tile: open it in Mouse mode or not. ${btnName("x")} unpins.`,
+      `Mouse mode: stick or trackpad moves the pointer, ${btnName("a")} clicks, ${btnName("x")} right-clicks, ${btnName("y")} keyboard, ${btnName("b")} back to the menu.`,
     ])),
   ],
   steam: () => [
@@ -296,14 +298,17 @@ const SECTION_BODY = {
 };
 
 function comboLabel() {
-  const i = settings ? levelIndex("combo", settings.combo) : 0;
-  return i >= 0 ? LEVELS.combo[i].label : (settings.combo || []).join(" + ");
+  const combo = settings && settings.combo;
+  if (!combo || !combo.length) return "Back + Start";
+  const i = levelIndex("combo", combo);
+  return i >= 0 ? LEVELS.combo[i].label : combo.join(" + ");
 }
 
 async function helpWakeCheck() {
   // Reuse the Pair screen's check; it writes to #wake-out.
   await wakeCheck();
-  $("#help-wake-out").textContent = $("#wake-out").textContent;
+  const out = $("#help-wake-out");
+  if (out) out.textContent = $("#wake-out").textContent;
 }
 
 // ---------- Buttons while these are open ----------

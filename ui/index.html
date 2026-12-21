@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <title>Steamed Potato</title>
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="layers.css">
 <link rel="stylesheet" href="motion.css">
 <link rel="stylesheet" href="themes.css">
 </head>
@@ -136,7 +137,7 @@
         <button class="pill primary f" data-act="disp-keep">Keep</button>
         <button class="pill f" data-act="disp-revert">Go back</button>
       </div>
-      <div class="hint">A Keep · B Go back</div>
+      <div class="hint"><b data-btn="a">A</b> Keep · <b data-btn="b">B</b> Go back</div>
     </div>
   </div>
   <!-- A new version from GitHub: offered only while the menu is open. -->
@@ -187,7 +188,7 @@
         <h2>Connected now</h2>
         <div id="bt-connected" class="pair-col"></div>
         <h2>Wake from controller</h2>
-        <button class="dev-row f" data-act="wake-check">Can my controller wake this PC?<span class="state">A Check</span></button>
+        <button class="dev-row f" data-act="wake-check">Can my controller wake this PC?<span class="state"><b data-btn="a">A</b> Check</span></button>
         <div class="wake" id="wake-out"></div>
       </div>
       <div class="howto">

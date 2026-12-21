@@ -99,6 +99,33 @@ fn read_vdf(path: &Path) -> Result<Value, String> {
     vdf::parse(&text).map_err(|e| format!("{}: {e}", path.display()))
 }
 
+/// Reject absolute paths, drive prefixes, and `..` traversal components.
+fn safe_rel_path(raw: &str) -> Result<PathBuf, String> {
+    use std::path::Component;
+    let path = Path::new(raw);
+    if raw.is_empty() || path.is_absolute() {
+        return Err(format!("invalid path: {raw}"));
+    }
+    let mut out = PathBuf::new();
+    for comp in path.components() {
+        match comp {
+            Component::Normal(c) => out.push(c),
+            Component::CurDir => {}
+            Component::ParentDir | Component::RootDir | Component::Prefix(_) => {
+                return Err(format!("invalid path: {raw}"));
+            }
+        }
+    }
+    if out.as_os_str().is_empty() {
+        return Err(format!("invalid path: {raw}"));
+    }
+    Ok(out)
+}
+
+fn has_parent_dir(p: &Path) -> bool {
+    p.components().any(|c| matches!(c, std::path::Component::ParentDir))
+}
+
 /// The Desktop Layout this type uses now. Err with a reason when it can't be read.
 fn current_layout(p: &Paths, kind: &str, configset: &Value) -> Result<Value, String> {
     let entry = configset.get("controller_config").and_then(|c| c.get(DESKTOP_APP));
@@ -107,10 +134,12 @@ fn current_layout(p: &Paths, kind: &str, configset: &Value) -> Result<Value, Str
             return read_vdf(&p.autosave(kind));
         }
         if let Some(t) = e.get_str("template") {
-            return read_vdf(&p.steam.join("controller_base").join("templates").join(t));
+            let rel = safe_rel_path(t).map_err(|_| format!("{kind}: invalid template path"))?;
+            return read_vdf(&p.steam.join("controller_base").join("templates").join(rel));
         }
         if let Some(id) = e.get_str("workshop") {
-            let dir = p.steam.join("steamapps").join("workshop").join("content").join("241100").join(id);
+            let rel = safe_rel_path(id).map_err(|_| format!("{kind}: invalid workshop id"))?;
+            let dir = p.steam.join("steamapps").join("workshop").join("content").join("241100").join(rel);
             let vdf_file = std::fs::read_dir(&dir).ok().and_then(|rd| {
                 rd.flatten().map(|e| e.path()).find(|f| f.extension().is_some_and(|x| x.eq_ignore_ascii_case("vdf")))
             });
@@ -137,12 +166,15 @@ pub fn plan(p: &Paths) -> (Vec<Plan>, Status) {
             continue;
         };
         match current_layout(p, &kind, &configset) {
-            Ok(mut layout) => {
-                st.kinds.push(kind.clone());
-                if matches!(steamfix_edit::apply(&mut layout), Ok(c) if c.any()) {
-                    plans.push(Plan { kind, configset, layout });
+            Ok(mut layout) => match steamfix_edit::apply(&mut layout) {
+                Ok(c) => {
+                    st.kinds.push(kind.clone());
+                    if c.any() {
+                        plans.push(Plan { kind, configset, layout });
+                    }
                 }
-            }
+                Err(why) => st.skipped.push(format!("{kind}: {why}")),
+            },
             Err(why) => st.skipped.push(why),
         }
     }
@@ -239,9 +271,13 @@ pub fn restore() -> Result<usize, String> {
     let text = std::fs::read_to_string(dir.join(MANIFEST)).map_err(|_| "There's no backup to undo".to_string())?;
     let saved: Vec<Saved> = serde_json::from_str(&text).map_err(|e| format!("Backup list: {e}"))?;
     for s in &saved {
+        if has_parent_dir(&s.path) {
+            return Err(format!("Backup list has invalid path: {}", s.path.display()));
+        }
         match &s.copy {
             Some(name) => {
-                std::fs::copy(dir.join(name), &s.path).map_err(|e| format!("{}: {e}", s.path.display()))?;
+                let rel = safe_rel_path(name).map_err(|e| format!("Backup list: {e}"))?;
+                std::fs::copy(dir.join(rel), &s.path).map_err(|e| format!("{}: {e}", s.path.display()))?;
             }
             None => {
                 let _ = std::fs::remove_file(&s.path);
@@ -250,4 +286,22 @@ pub fn restore() -> Result<usize, String> {
     }
     let _ = std::fs::remove_dir_all(&dir);
     Ok(saved.len())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn safe_rel_path_rejects_traversal_and_absolute() {
+        assert!(safe_rel_path("desktop_neptune.vdf").is_ok());
+        assert!(safe_rel_path("sub/file.vdf").is_ok());
+        assert!(safe_rel_path("").is_err());
+        assert!(safe_rel_path(".").is_err());
+        assert!(safe_rel_path("../secret.vdf").is_err());
+        assert!(safe_rel_path("a/../b.vdf").is_err());
+        assert!(safe_rel_path("/etc/passwd").is_err());
+        assert!(has_parent_dir(Path::new("a/../b")));
+        assert!(!has_parent_dir(Path::new("a/b/c.vdf")));
+    }
 }
