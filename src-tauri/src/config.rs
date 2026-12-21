@@ -69,6 +69,8 @@ pub struct Config {
     pub haptic_gain: i8,
     /// A short pop-up naming the control mode each time it changes.
     pub mode_toasts: bool,
+    /// The menu's look: "glass" (Frosted glass), "classic" or "blocks" (Bold colour blocks).
+    pub theme: String,
     /// Start with Windows (the sign-in Run entry).
     pub start_with_windows: bool,
     /// The first-run setup has been finished or skipped. Files from before
@@ -99,6 +101,7 @@ impl Default for Config {
             haptics: true,
             haptic_gain: -4,
             mode_toasts: true,
+            theme: "glass".into(),
             start_with_windows: true,
             setup_done: false,
             pins: vec![

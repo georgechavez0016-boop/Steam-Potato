@@ -49,6 +49,14 @@ const ICONS = {
 function icon(name) { const s = el("span"); s.innerHTML = ICONS[name] || ""; return s.firstElementChild; }
 $$("[data-icon]").forEach((n) => n.replaceChildren(icon(n.dataset.icon)));
 
+// ---------- Theme (themes.css) ----------
+const THEMES = ["glass", "classic", "blocks"];
+function applyTheme(name) {
+  document.body.dataset.theme = THEMES.includes(name) ? name : "glass";
+  // Sizes change with the fonts, so move the focus ring once they have loaded.
+  document.fonts.ready.then(() => { if (ui.focus) Motion.focus(ui.focus, true); });
+}
+
 // ---------- Scale the 1920 x 1080 design to the screen ----------
 function fit() {
   const s = Math.min(innerWidth / 1920, innerHeight / 1080);

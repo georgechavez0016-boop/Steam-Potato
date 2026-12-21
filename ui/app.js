@@ -196,6 +196,7 @@ document.addEventListener("click", (e) => {
   applyGlyphs();
   ui.nowPlaying = s.nowPlaying || null;
   ui.ambientMinutes = s.ambientMinutes ?? 10;
+  applyTheme(s.theme);
   $("#cast-title").textContent = `Cast to ${s.pcName || "this PC"}`;
   renderControllers(); renderLive();
   await loadPins();
