@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0A0F1E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' ws: http:; img-src 'self'; style-src 'self'; script-src 'self'">
+<title>Steamed Potato remote</title>
+<link rel="icon" href="logo.svg">
+<link rel="apple-touch-icon" href="logo.svg">
+<link rel="stylesheet" href="phone.css">
+</head>
+<body>
+<header class="top">
+  <img class="logo" src="logo.svg" alt="">
+  <div class="name">Steamed Potato</div>
+  <div class="pc" id="pc" hidden>Connecting…</div>
+</header>
+
+<!-- Pairing: only when the address was typed by hand (the QR code pairs by itself). -->
+<main id="pair" class="view" hidden>
+  <form class="pairbox glass" id="pair-form" autocomplete="off">
+    <h1>Connect to your PC</h1>
+    <p id="pair-msg">On the TV, open the <b>Phone</b> circle in the Steamed Potato menu, then type the code it shows.</p>
+    <input id="code" class="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="0000" aria-label="Code from the TV">
+    <button class="btn" type="submit">Connect</button>
+    <p class="small">Scanning the QR code on the TV skips this step. This phone stays paired until you remove it on the TV.</p>
+  </form>
+</main>
+
+<!-- Trackpad -->
+<main id="tab-pad" class="view" hidden>
+  <div class="pad glass" id="pad" aria-label="Trackpad">
+    <div class="hint">Trackpad<br>Tap to click · Two-finger tap to right-click<br>Drag two fingers to scroll</div>
+  </div>
+  <div class="clicks">
+    <button class="glass" data-mouse="left">Left click</button>
+    <button class="glass" data-mouse="right">Right click</button>
+  </div>
+</main>
+
+<!-- Keyboard -->
+<main id="tab-keys" class="view" hidden>
+  <div class="sec">Shortcuts</div>
+  <div class="grid five">
+    <button class="glass" data-key="escape">Esc</button>
+    <button class="glass" data-key="tab">Tab</button>
+    <button class="glass" data-key="win">Win</button>
+    <button class="glass" data-key="alt-tab">Alt+Tab</button>
+    <button class="glass" data-key="backspace" aria-label="Backspace">⌫</button>
+  </div>
+  <div class="grid four">
+    <button class="glass" data-key="left" aria-label="Left">←</button>
+    <button class="glass" data-key="up" aria-label="Up">↑</button>
+    <button class="glass" data-key="down" aria-label="Down">↓</button>
+    <button class="glass" data-key="right" aria-label="Right">→</button>
+  </div>
+  <div class="grid four">
+    <button class="glass" data-key="copy">Copy</button>
+    <button class="glass" data-key="paste">Paste</button>
+    <button class="glass" data-key="undo">Undo</button>
+    <button class="glass" data-key="alt-f4">Alt+F4</button>
+  </div>
+  <div class="grow"></div>
+  <form class="type glass" id="type-form" autocomplete="off">
+    <input id="type" type="text" placeholder="Type on the PC…" autocapitalize="sentences" autocorrect="on" spellcheck="true" enterkeyhint="send" aria-label="Type on the PC">
+    <button class="go" type="submit">Enter</button>
+  </form>
+  <p class="small center">Letters appear on the PC as you type.</p>
+</main>
+
+<!-- Remote -->
+<main id="tab-remote" class="view" hidden>
+  <div class="dpad glass">
+    <button class="dir up" data-pad="up" aria-label="Up">▲</button>
+    <button class="dir down" data-pad="down" aria-label="Down">▼</button>
+    <button class="dir left" data-pad="left" aria-label="Left">◀</button>
+    <button class="dir right" data-pad="right" aria-label="Right">▶</button>
+    <button class="ok" data-pad="a">A</button>
+  </div>
+  <div class="btnrow">
+    <button class="glass" data-pad="b"><b>B</b>Back</button>
+    <button class="glass" data-pad="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/></svg>Menu</button>
+  </div>
+  <div class="sec">Media</div>
+  <div class="media">
+    <button class="mb glass" data-media="prev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+    <button class="mb play" data-media="play" aria-label="Play or pause"><svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
+    <button class="mb glass" data-media="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+    <button class="mb glass" id="mute" aria-label="Mute"><svg viewBox="0 0 24 24" class="line"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l4 6M21 9l-4 6"/></svg></button>
+  </div>
+  <label class="vol glass"><svg viewBox="0 0 24 24" class="line"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg><input id="vol" type="range" min="0" max="100" value="0" aria-label="Volume"><span id="vol-num">–</span></label>
+</main>
+
+<nav class="tabs glass" id="tabs" hidden>
+  <button data-tab="pad" class="cur"><svg viewBox="0 0 24 24" class="line"><path d="M5 3l14 8-6 2-3 6z"/></svg>Trackpad</button>
+  <button data-tab="keys"><svg viewBox="0 0 24 24" class="line"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M7 14h10"/></svg>Keyboard</button>
+  <button data-tab="remote"><svg viewBox="0 0 24 24" class="line"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>Remote</button>
+</nav>
+<script src="phone.js"></script>
+</body>
+</html>

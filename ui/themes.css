@@ -144,6 +144,13 @@ body:not([data-theme="classic"]) .live.media .live-body > * { flex-shrink: 0; }
 body:not([data-theme="classic"]) .live.media .live-title { line-height: 1.15; }
 body:not([data-theme="classic"]) .media-sub { line-height: 1.3; }
 
+/* The Phone card (Dock > Phone). */
+body[data-theme="glass"] #phone-pair { background: rgba(5,8,20,.45); backdrop-filter: blur(14px); }
+body[data-theme="glass"] .phone-card { background: var(--panel-2); backdrop-filter: blur(40px) saturate(180%); border: var(--glass-edge); box-shadow: 0 24px 60px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.18); }
+body[data-theme="glass"] .phone-code b { background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.22); }
+body[data-theme="blocks"] .phone-card { background: #15152B; border: 0; border-radius: 28px; }
+body[data-theme="blocks"] .phone-text h1 { font-weight: 400; }
+body[data-theme="blocks"] .phone-code b { background: #E11D48; border: 0; }
 /* ---------- On-screen keyboard (keyboard.html) ---------- */
 body[data-theme="glass"] #kb { border-top: 1px solid rgba(255,255,255,.18); }
 body[data-theme="glass"]:has(#kb) { background:

@@ -40,6 +40,7 @@ const ICONS = {
   headphones: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#E9EDF2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg>',
   bluetooth: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#E9EDF2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l10 10-5 5V2l5 5L7 17"/></svg>',
   display: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#E9EDF2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="12.5" rx="2"/><path d="M8.5 20.5h7M12 16.5v4"/></svg>',
+  phone: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#E9EDF2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>',
   power: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#E9EDF2" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg>',
   bolt: '<svg width="14" height="20" viewBox="0 0 18 22" fill="#6FD08C"><path d="M10 1 2 13h6l-1 8 9-12h-6l1-8z"/></svg>',
   badge: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#E9EDF2" stroke-width="2" stroke-linejoin="round"><path d="M6 4l13 7.4-5.6 1.4L10.6 18.5z"/></svg>',
@@ -180,7 +181,7 @@ function openLayer(id, anchor) {
     n.style.left = Math.max(40, Math.min(1880 - n.offsetWidth, center - n.offsetWidth / 2)) + "px";
   }
   ui.layer = id;
-  if (ui.tab === "discord" || id === "pair" || id === "ambient") invoke("discord_hide");
+  if (ui.tab === "discord" || id === "pair" || id === "ambient" || id === "phone-pair") invoke("discord_hide");
   ui.focus = null;
   ensureFocus();
 }
@@ -191,6 +192,7 @@ function closeLayer() {
   document.body.classList.remove("opt-open");
   ui.layer = null;
   if (id === "pair") invoke("bt_scan", { on: false });
+  if (id === "phone-pair") invoke("phone_pairing", { open: false });
   ui.focus = null;
   ensureFocus();
   if (ui.tab === "discord") placeDiscord();
