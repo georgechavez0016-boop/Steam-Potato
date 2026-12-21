@@ -13,7 +13,6 @@ name: Release
 on:
   push:
     tags: ['v*']
-    branches: [claude/project-thread-rv739w]  # TEMP-CI-TEST
   workflow_dispatch:
 
 permissions:
