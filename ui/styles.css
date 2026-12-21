@@ -296,3 +296,69 @@ body.asleep #scene *, body.calm #scene *, body.asleep .brand-mark *, body.calm .
 .tip .out { color: var(--text); }
 .set-foot { display: flex; gap: 36px; justify-content: flex-end; font-size: 22px; color: var(--text-2); }
 .set-foot b + b { margin-left: -2px; }
+
+/* ---------- First-run setup (setup.js) ---------- */
+#setup { gap: 32px; }
+.sp-top { display: flex; align-items: center; justify-content: space-between; }
+.sp-brand { font-family: var(--display); font-weight: 700; font-size: 26px; white-space: nowrap; }
+.sp-dots { display: flex; gap: 14px; align-items: center; font-size: 22px; color: var(--text-3); }
+.sp-dots i { width: 56px; height: 8px; border-radius: 4px; background: var(--track); }
+.sp-dots i.done { background: var(--good); }
+.sp-dots i.cur { background: var(--focus); }
+.sp-dots span { margin-left: 14px; }
+.sp-body { flex: 1; display: grid; grid-template-columns: 820px 1fr; gap: 72px; align-items: center; min-height: 0; }
+.sp-art { height: 640px; border-radius: 40px; background: var(--panel); display: flex; align-items: center; justify-content: center; position: relative; }
+.sp-art .sp-pad { width: 560px; height: 385px; }
+.sp-pad .k-back, .sp-pad .k-start, .sp-pad .k-lb, .sp-pad .k-rb { fill: var(--track); stroke: var(--border); stroke-width: 3; }
+.sp-pad .k-ls, .sp-pad .k-rs { fill: var(--raised); stroke: var(--border); stroke-width: 4; }
+.sp-pad .hot { fill: var(--focus); stroke: #FFE08A; }
+.sp-face, .sp-label { position: absolute; transform: translate(-50%, -50%); }
+.sp-face { width: 36px; height: 36px; border-radius: 50%; background: var(--raised); display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; }
+.sp-face .shape { width: 18px; height: 18px; }
+.sp-label { font-size: 22px; font-weight: 600; color: var(--focus); white-space: nowrap; display: flex; flex-direction: column; line-height: 1.15; }
+.sp-label.l { transform: translate(-85%, -100%); align-items: flex-end; }
+.sp-label.r { transform: translate(-15%, -100%); align-items: flex-start; }
+.sp-label small { font-size: 18px; color: var(--text-3); font-weight: 500; }
+.sp-eyebrow { font-size: 22px; letter-spacing: .1em; text-transform: uppercase; color: var(--focus); font-weight: 700; }
+.sp-text h1 { font: 600 60px/1.1 var(--display); margin: 14px 0 24px; }
+.sp-text p { font-size: 27px; line-height: 1.45; color: var(--text-2); margin: 0 0 24px; max-width: 780px; }
+.sp-text ol { font-size: 26px; line-height: 1.5; padding-left: 34px; margin: 0 0 24px; max-width: 780px; }
+.sp-text ol li { margin-bottom: 10px; }
+.sp-text ol b { color: var(--focus); }
+.sp-rows { display: flex; flex-direction: column; gap: 16px; max-width: 800px; margin-bottom: 24px; }
+.sp-row { display: flex; align-items: center; gap: 22px; font-size: 26px; background: var(--panel); border-radius: 22px; padding: 18px 26px; }
+.sp-row small { display: block; font-size: 21px; color: var(--text-3); margin-top: 4px; }
+.sp-row .lead { min-width: 220px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.sp-key { display: inline-flex; align-items: center; justify-content: center; min-width: 42px; height: 42px; padding: 0 12px; border-radius: 21px; background: var(--track); border: 2px solid var(--border); font-weight: 700; font-size: 20px; color: var(--text); }
+.sp-key.hot { background: var(--focus); color: var(--bg); border-color: #FFE08A; }
+.sp-key .shape { width: 18px; height: 18px; }
+.sp-try { display: flex; align-items: center; gap: 16px; background: var(--panel); border-radius: 20px; padding: 18px 26px; font-size: 23px; color: var(--text-2); max-width: 800px; margin-bottom: 24px; }
+.sp-try .dot { width: 16px; height: 16px; border-radius: 50%; background: var(--text-3); flex: none; }
+.sp-try.done { color: var(--text); }
+.sp-try.done .dot { background: var(--good); box-shadow: 0 0 0 6px rgba(111,208,140,.2); }
+.sp-acts { display: flex; gap: 20px; flex-wrap: wrap; }
+.sp-hello { flex-direction: column; gap: 48px; }
+.sp-logo { width: 260px; height: 260px; }
+.sp-pads { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.sp-steam { width: 700px; border-radius: 24px; background: var(--bg); border: 2px solid var(--track); padding: 28px 32px; font-size: 24px; color: var(--text-2); }
+.sp-steam .ttl { font: 600 25px var(--display); color: var(--text); margin-bottom: 8px; }
+.sp-steam .ln { display: flex; justify-content: space-between; padding: 16px 0; border-bottom: 1px solid var(--raised); }
+.sp-steam .ln.hot { color: var(--text); }
+.sp-steam .ln.hot span:last-child { color: var(--focus); font-weight: 700; }
+.sp-dock { gap: 72px; }
+.sp-circle { display: flex; flex-direction: column; align-items: center; gap: 18px; font-size: 26px; }
+.sp-circle .circle { width: 140px; height: 140px; border-radius: 50%; background: var(--raised); display: flex; align-items: center; justify-content: center; }
+.sp-circle .circle svg { width: 60px; height: 60px; }
+.sp-tiles { flex-direction: column; gap: 30px; }
+.sp-grid { display: grid; grid-template-columns: repeat(3, 160px); gap: 34px 40px; }
+.sp-tile { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.sp-tile .face { width: 140px; height: 140px; border-radius: 26px; background: var(--raised); display: flex; align-items: center; justify-content: center; position: relative; }
+.sp-tile .face img { width: 76px; height: 76px; }
+.sp-tile .letter { font: 700 52px var(--display); }
+.sp-tile .name { font-size: 21px; color: var(--text-2); max-width: 160px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sp-tile .tick { position: absolute; right: -10px; top: -10px; width: 38px; height: 38px; border-radius: 12px; border: 3px solid var(--border); background: var(--bg); display: flex; align-items: center; justify-content: center; }
+.sp-tile.on .tick { background: var(--good); border-color: var(--good); }
+.sp-tile.on .tick::after { content: ""; width: 17px; height: 9px; border-left: 4px solid var(--bg); border-bottom: 4px solid var(--bg); transform: rotate(-45deg) translate(2px, -2px); }
+.sp-tile.focused { outline: none; }
+.sp-tile.focused .face { outline: 6px solid var(--focus); outline-offset: 6px; }
+.sp-cap { font-size: 22px; color: var(--text-3); }

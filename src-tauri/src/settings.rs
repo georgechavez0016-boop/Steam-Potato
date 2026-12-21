@@ -21,6 +21,7 @@ pub fn current() -> Value {
         "mode_toasts": c.mode_toasts,
         "ambient_minutes": c.ambient_minutes,
         "start_with_windows": c.start_with_windows,
+        "setup_done": c.setup_done,
         "pc_name": c.pc_name,
         "config_path": crate::config::dir().join("config.json").to_string_lossy(),
     })
@@ -78,6 +79,10 @@ pub fn set(key: &str, value: &Value) -> Result<Value, String> {
             let v = value.as_bool().ok_or_else(bad)?;
             state::update_config(|c| c.start_with_windows = v);
             apply_autostart(v);
+        }
+        "setup_done" => {
+            let v = value.as_bool().ok_or_else(bad)?;
+            state::update_config(|c| c.setup_done = v);
         }
         _ => return Err(format!("Unknown setting {key}")),
     }

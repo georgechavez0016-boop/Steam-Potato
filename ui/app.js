@@ -114,6 +114,7 @@ function onPad({ b }) {
   if (ui.mode === "keyboard") return;
   if (ui.layer === "ambient") { stopAmbient(); return; }
   if (ui.mode === "pointer") { onPointerPad(b); return; }
+  if (setupPad(b)) return;
   if (settingsPad(b)) return;
   const run = PAD[b];
   if (run) run(b);
