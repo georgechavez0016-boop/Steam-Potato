@@ -79,6 +79,10 @@ pub struct Config {
     pub seen_services: Vec<String>,
     /// Friendly name of this PC, shown on the Cast card.
     pub pc_name: String,
+    /// Look for a new version on GitHub every few hours.
+    pub update_check: bool,
+    /// A version the user chose to skip; it isn't offered again (newer ones are).
+    pub skipped_version: String,
 }
 
 impl Default for Config {
@@ -109,6 +113,8 @@ impl Default for Config {
             ],
             seen_services: Vec::new(),
             pc_name: std::env::var("COMPUTERNAME").unwrap_or_else(|_| "this PC".into()),
+            update_check: true,
+            skipped_version: String::new(),
         }
     }
 }

@@ -9,6 +9,7 @@ mod memory;
 mod migrate;
 mod settings;
 mod state;
+mod updates;
 mod win;
 
 use serde_json::{json, Value};
@@ -433,6 +434,33 @@ async fn wake_report() -> Value {
     json!(wake::report())
 }
 
+// ---------- Updates ----------
+
+#[tauri::command]
+async fn update_status() -> Value {
+    updates::pending()
+}
+
+#[tauri::command]
+async fn check_updates() -> Result<Value, String> {
+    updates::check(true).await
+}
+
+#[tauri::command]
+async fn install_update() -> Result<(), String> {
+    updates::install().await
+}
+
+#[tauri::command]
+async fn skip_update() {
+    updates::skip();
+}
+
+#[tauri::command]
+async fn update_later() {
+    updates::later();
+}
+
 fn main() {
     // Before the log, settings or any web view open the folders.
     migrate::carry_over_old_folders();
@@ -442,6 +470,7 @@ fn main() {
             actions::show_menu();
         }))
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec!["--startup"])))
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| setup(app))
         .on_window_event(on_window_event);
     with_commands(builder)
@@ -468,6 +497,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     input::spawn();
     actions::watch_big_picture();
     actions::main_thread_heartbeat();
+    updates::spawn_checker();
     open_at_start(std::env::args().any(|a| a == "--startup"));
     Ok(())
 }
@@ -579,5 +609,10 @@ fn with_commands(b: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
         diagnostics,
         copy_diagnostics,
         flush_dns,
+        update_status,
+        check_updates,
+        install_update,
+        skip_update,
+        update_later,
     ])
 }

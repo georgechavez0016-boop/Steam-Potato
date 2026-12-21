@@ -137,6 +137,21 @@
       <div class="hint">A Keep · B Go back</div>
     </div>
   </div>
+  <!-- A new version from GitHub: offered only while the menu is open. -->
+  <div id="update-prompt" role="alertdialog" aria-label="Update Steamed Potato">
+    <div class="confirm-card">
+      <div class="confirm-title" id="upd-title">Update ready</div>
+      <div class="confirm-body" id="upd-body"></div>
+      <div class="upd-notes" id="upd-notes"></div>
+      <div class="confirm-track" id="upd-track" hidden><div class="confirm-fill" id="upd-fill"></div></div>
+      <div class="confirm-row" id="upd-row">
+        <button class="pill primary f" data-act="upd-now">Update now</button>
+        <button class="pill f" data-act="upd-later">Later</button>
+        <button class="pill f" data-act="upd-skip">Skip this version</button>
+      </div>
+      <div class="hint" id="upd-hint"><b data-btn="a">A</b> Choose · <b data-btn="b">B</b> Later</div>
+    </div>
+  </div>
   <div class="popover" id="pop-power" role="dialog" aria-label="Power">
     <button class="menu-item f" data-act="sleep">Sleep<small>Saves your game and apps</small></button>
     <button class="menu-item f" data-act="restart" data-hold-a="1500">Restart<small>Hold <b data-btn="a">A</b> to confirm</small></button>
@@ -217,5 +232,6 @@
 <script src="display.js"></script>
 <script src="app.js"></script>
 <script src="settings.js"></script>
+<script src="update.js"></script>
 </body>
 </html>

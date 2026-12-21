@@ -4,7 +4,7 @@
 
 const T = window.__TAURI__;
 // Commands that fail say so on screen instead of silently doing nothing.
-const QUIET = new Set(["list_displays", "discord_hide", "set_pointer", "get_volume", "list_outputs", "get_state", "pin_tiles", "service_tiles", "ambient_art"]);
+const QUIET = new Set(["list_displays", "discord_hide", "set_pointer", "get_volume", "list_outputs", "get_state", "pin_tiles", "service_tiles", "ambient_art", "update_status", "update_later"]);
 const invoke = (cmd, args) => T.core.invoke(cmd, args).catch((e) => {
   console.error(cmd, e);
   if (!QUIET.has(cmd)) note("That didn't work" + (e ? `: ${String(e).slice(0, 80)}` : ""));
