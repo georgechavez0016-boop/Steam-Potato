@@ -72,6 +72,7 @@ const Motion = (() => {
   function ringTarget(n) {
     if (n.classList.contains("tile")) return n.querySelector(".tile-face") || n;
     if (n.classList.contains("pick")) return n.querySelector(".pick-face") || n;
+    if (n.classList.contains("sp-tile")) return n.querySelector(".face") || n;
     if (n.classList.contains("dock-btn")) return n.querySelector(".circle") || n;
     return n;
   }
