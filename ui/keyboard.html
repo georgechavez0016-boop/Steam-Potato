@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <title>Steamed Potato keyboard</title>
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="themes.css">
 <style>
   body { background: #0D1117; }
   /* Drawn at 1920 wide (the bottom 42% of a 1080p screen) and scaled to the
@@ -28,7 +29,7 @@
   .preview .mode { font-size: 22px; color: #9AA4B2; }
 </style>
 </head>
-<body>
+<body data-theme="glass">
 <div id="kb">
   <div class="preview"><span class="text empty" id="preview">Typing into the app in front</span><span class="mode" id="mode-name">abc</span></div>
   <div class="rows" id="rows"></div>
@@ -141,7 +142,9 @@ ME.listen("point", ({ payload: { x, y } }) => {
   const ny = [...row.parentElement.children].indexOf(row), nx = [...row.children].indexOf(key);
   if (nx !== fx || ny !== fy) { fx = nx; fy = ny; render(); }
 });
-ME.listen("opened", () => { shift = false; layout = "abc"; typed = 0; text = ""; showText(); render(); });
+ME.listen("opened", ({ payload }) => {
+  document.body.dataset.theme = ["glass", "classic", "blocks"].includes(payload && payload.theme) ? payload.theme : "glass";
+  shift = false; layout = "abc"; typed = 0; text = ""; showText(); render(); });
 render();
 // Scale the 1920 x 454 design to the window; any extra width (ultrawide) widens the keyboard.
 function fit() {
