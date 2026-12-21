@@ -71,6 +71,9 @@ pub struct Config {
     pub mode_toasts: bool,
     /// Start with Windows (the sign-in Run entry).
     pub start_with_windows: bool,
+    /// The first-run setup has been finished or skipped. Files from before
+    /// this field read as false, so an upgrade shows setup once too.
+    pub setup_done: bool,
     pub pins: Vec<Pin>,
     pub services: Vec<Service>,
     /// Default Watch tiles this settings file has already been given, so a
@@ -97,6 +100,7 @@ impl Default for Config {
             haptic_gain: -4,
             mode_toasts: true,
             start_with_windows: true,
+            setup_done: false,
             pins: vec![
                 Pin { name: "Big Picture".into(), target: "steam://open/bigpicture".into(), icon: "steam".into(), ..Default::default() },
                 Pin { name: "Browser".into(), target: "https://www.google.com".into(), icon: "browser".into(), ..Default::default() },

@@ -123,6 +123,7 @@ const SECTIONS = [
   { id: "alerts", label: "Alerts" },
   { id: "home", label: "Home and startup" },
   { group: "Help" },
+  { id: "setup", label: "Welcome setup" },
   { id: "buttons", label: "Buttons" },
   { id: "steam", label: "Steam setup" },
   { id: "wake", label: "Wake from sleep" },
@@ -241,6 +242,9 @@ const SECTION_BODY = {
     row("ambient_minutes", "Ambient mode", "Full-screen art and clock when Home sits idle"),
     row("start_with_windows", "Start with Windows", "Opens the menu when you sign in", "toggle"),
     readable(tip("Home tiles", "On a Home tile, tap Start for its options: Mouse mode, Move and Unpin. Pin an app adds more.")),
+  ],
+  setup: () => [
+    tip("Run setup again", "The five first-run steps: the buttons, the Steam fixes, Mouse mode and keyboard, and your Home tiles.", null, { act: "help-setup", label: "Start setup" }),
   ],
   buttons: () => [
     readable(tip("Open or hide the menu", `Hold ${comboLabel()} from anywhere, even in a game.`)),

@@ -21,6 +21,7 @@ pub fn current() -> Value {
         "mode_toasts": c.mode_toasts,
         "ambient_minutes": c.ambient_minutes,
         "start_with_windows": c.start_with_windows,
+        "setup_done": c.setup_done,
         "pc_name": c.pc_name,
         "update_check": c.update_check,
         "version": env!("CARGO_PKG_VERSION"),
@@ -84,6 +85,10 @@ pub fn set(key: &str, value: &Value) -> Result<Value, String> {
         "update_check" => {
             let v = value.as_bool().ok_or_else(bad)?;
             state::update_config(|c| c.update_check = v);
+        }
+        "setup_done" => {
+            let v = value.as_bool().ok_or_else(bad)?;
+            state::update_config(|c| c.setup_done = v);
         }
         _ => return Err(format!("Unknown setting {key}")),
     }
