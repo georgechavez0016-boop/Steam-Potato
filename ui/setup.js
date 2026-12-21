@@ -15,12 +15,14 @@ const SETUP_LIKELY = ["Spotify", "Xbox", "Netflix", "Plex", "Kodi", "VLC media p
 
 // Our own drawing of a generic controller (a static string). Face buttons are
 // laid over it as HTML, so they take the glyphs of the controller in use.
-const SETUP_PAD = '<svg viewBox="0 0 640 440" class="sp-pad" aria-hidden="true">' +
+const SETUP_PAD = '<svg viewBox="0 -96 640 536" class="sp-pad" aria-hidden="true">' +
   '<path d="M150 60C210 40 260 70 320 70S430 40 490 60C550 80 590 170 615 290C630 370 590 420 535 400C495 385 460 330 425 310H215C180 330 145 385 105 400C50 420 10 370 25 290C50 170 90 80 150 60Z" fill="#161C25" stroke="#647083" stroke-width="6" stroke-linejoin="round"/>' +
   '<circle class="k-ls" cx="190" cy="165" r="38"/><circle class="k-rs" cx="400" cy="250" r="38"/>' +
-  '<path d="M212 222h28v28h28v28h-28v28h-28v-28h-28v-28h28z" fill="#1F2733" stroke="#647083" stroke-width="4"/>' +
+  '<path d="M220 214h24v24h24v24h-24v24h-24v-24h-24v-24h24z" fill="#1F2733" stroke="#647083" stroke-width="4" stroke-linejoin="round"/>' +
   '<rect class="k-back" x="262" y="148" width="40" height="26" rx="13"/><rect class="k-start" x="338" y="148" width="40" height="26" rx="13"/>' +
   '<rect class="k-lb" x="120" y="22" width="110" height="26" rx="13"/><rect class="k-rb" x="410" y="22" width="110" height="26" rx="13"/>' +
+  '<g class="k-stem k-back"><line x1="282" y1="140" x2="282" y2="-14"/><circle cx="282" cy="140" r="4"/></g>' +
+  '<g class="k-stem k-start"><line x1="358" y1="140" x2="358" y2="-14"/><circle cx="358" cy="140" r="4"/></g>' +
   '</svg>';
 // What the Back and Start buttons are called on each controller.
 const SETUP_KEY_NAMES = {
@@ -29,23 +31,22 @@ const SETUP_KEY_NAMES = {
 };
 const COMBO_KEY = { back: "Back", start: "Start", lb: "LB", rb: "RB", ls: "Left stick", rs: "Right stick", guide: "Guide" };
 
-// The drawing is 560 x 385 px, centred in the 820 x 640 px box: drawing units to box px.
-const padAt = (x, y) => `left:${130 + x * 0.875}px;top:${127.5 + y * 0.875}px`;
+// The drawing is 560 x 469 px (viewBox 0 -96 640 536), centred in the 820 x 640 px box.
+const padAt = (x, y) => `left:${130 + x * 0.875}px;top:${169.5 + y * 0.875}px`;
 function setupArt(hot) {
   const art = el("div", { class: "sp-art" });
   art.innerHTML = SETUP_PAD;
-  for (const k of hot) $(".k-" + k, art)?.classList.add("hot");
-  // Face buttons: [button, x, y] in the drawing's 640 x 440 units.
+  for (const k of hot) for (const n of $$(".k-" + k, art)) n.classList.add("hot");
+  // Face buttons: [button, x, y] in the drawing's 640 x 440 pad units.
   for (const [b, x, y] of [["a", 470, 200], ["b", 510, 160], ["x", 430, 160], ["y", 470, 120]]) {
     art.append(el("b", { class: "sp-face", "data-btn": b, style: padAt(x, y) }, b.toUpperCase()));
   }
-  // Labels over the highlighted Back and Start, in this controller's own words.
+  // Pill badges above the vertical stems for highlighted Back and Start.
   const names = SETUP_KEY_NAMES[padKind] || {};
-  // Back's label sits up and to the left, Start's up and to the right, so they never touch.
-  for (const [k, x, side] of [["back", 282, "l"], ["start", 358, "r"]]) {
+  for (const [k, x, side] of [["back", 306, "l"], ["start", 334, "r"]]) {
     if (!hot.includes(k)) continue;
     const other = names[k] && names[k] !== COMBO_KEY[k] ? names[k] : null;
-    art.append(el("span", { class: "sp-label " + side, style: padAt(x, 100) }, COMBO_KEY[k], other ? el("small", {}, other) : null));
+    art.append(el("span", { class: "sp-label " + side, style: padAt(x, -14) }, COMBO_KEY[k], other ? el("small", {}, other) : null));
   }
   return art;
 }
