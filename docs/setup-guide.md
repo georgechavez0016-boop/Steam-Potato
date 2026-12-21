@@ -118,6 +118,16 @@ show the same steps.
 
 ![Settings and help on the TV, open on the Steam setup tips](images/settings-help.jpg)
 
+### Let Steamed Potato make both changes
+
+**Help > Steam setup > Fix Steam's Desktop Layout for me** makes both changes
+below for every controller. Steam has to restart for it, so the first A press
+only warns you and the second goes ahead: Steamed Potato closes Steam, saves
+a backup of Steam's controller files, writes the fixed layout, starts Steam
+again and checks that it's running and on screen. Turn the switch off to put
+the backup back (Steam restarts again). Some older community layouts are stored in a
+binary format the switch can't edit; change those by hand.
+
 ### Right stick moves the mouse in Mouse mode
 
 In Mouse mode Steamed Potato scrolls with the right stick. If the pointer
@@ -125,8 +135,8 @@ moves as well, that's Steam's Desktop Layout mapping the right stick to the
 mouse.
 
 1. Steam > **Settings** > **Controller** > **Desktop Layout** > **Edit**.
-2. Set **Right Joystick** to **None** (or to a scroll wheel). The trackpads
-   keep working.
+2. **Joysticks** > **Right Joystick** > **Behavior**: pick **None** at the top
+   of the list (or **Scroll Wheel**). The trackpads keep working.
 
 ### "Action Set Activated" pop-ups
 

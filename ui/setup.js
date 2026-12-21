@@ -103,6 +103,7 @@ const SETUP_BODY = {
       el("ol", {},
         el("li", {}, "Set ", el("b", {}, "Right Joystick"), " to ", el("b", {}, "None"), ", so the right stick doesn't drag the mouse. The trackpads keep working."),
         el("li", {}, "Remove the ", el("b", {}, "Start long-press"), ", so holding the menu combo doesn't pop up \"Action Set Activated\".")),
+      el("p", {}, "Or let Steamed Potato do both: Help > Steam setup > Fix Steam's Desktop Layout for me (Steam restarts)."),
       el("div", { class: "sp-acts" }, spPill("Done, next", "setup-next", true), spPill("I'll do it later", "setup-steam-later"), spPill("I don't use Steam", "setup-next")))];
   },
   mouse: () => {
