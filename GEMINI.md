@@ -27,51 +27,46 @@ things with a gamepad.
 
 | Path | What |
 | --- | --- |
-| `src-tauri/src/main.rs` | App setup, tray, windows, Tauri commands |
-| `src-tauri/src/input.rs` | SDL3 loop: combo, menu navigation, Mouse mode, trackpads, haptics |
-| `src-tauri/src/state.rs`, `config.rs`, `settings.rs`, `migrate.rs` | Shared state, `config.json` load/validate, Settings page backend, data-folder migration from the old name |
+| `src-tauri/src/main.rs`, `commands.rs` | App setup, tray, windows, and Tauri commands |
+| `src-tauri/src/actions/` | Menu show/hide/watchdog (`mod.rs`), Discord/YouTube webviews (`webviews.rs`), OSK & CDP typing (`keyboard.rs`), toasts (`toasts.rs`) |
+| `src-tauri/src/input.rs`, `input_nav.rs` | SDL3 loop: combo, menu navigation, Mouse mode, trackpads, haptics |
+| `src-tauri/src/state.rs`, `config.rs`, `settings.rs`, `migrate.rs` | Shared state, `config.json` load/validate/atomic save, Settings page backend, data-folder migration from the old name |
 | `src-tauri/src/updates.rs` | Auto updates (tauri-plugin-updater) |
-| `src-tauri/src/remote.rs` + `src-tauri/phone/` | Phone remote: hand-rolled HTTP + WebSocket server on the LAN (port 47800+), QR pairing, phone web page |
+| `src-tauri/src/remote/` + `src-tauri/phone/` | Phone remote: hand-rolled HTTP + WebSocket server on the LAN (`mod.rs`, `proto.rs`, port 47800+), QR/PIN pairing with backoff, phone web page |
 | `src-tauri/src/steamfix.rs`, `steamfix_edit.rs`, `vdf.rs`, `win/steamfix.rs` | Steam layout fix switch (Help > Steam setup): finds Steam's Desktop Layout files, applies the two fixes, backup/Undo, closes and restarts Steam and checks it's back on screen. `vdf.rs` reads/writes Valve's text KeyValues files |
 | `src-tauri/src/win/` | Windows-only pieces: apps/icons, window switching (`wins.rs`), audio, Bluetooth, display/HDR, power, wake, media (SMTC), Steam/Big Picture detection, input injection, DevTools (`cdp.rs`) for Discord/YouTube |
-| `ui/` | Menu (`index.html`, `app.js` + one file per tab), `keyboard.html` (on-screen keyboard), `toast.html` (pop-ups), `themes.css` |
+| `ui/` | Menu (`index.html`, `app.js` + one file per tab), `styles.css`, `layers.css`, `themes.css`, `keyboard.html` (on-screen keyboard), `toast.html` (pop-ups) |
 | `docs/spec.md`, `docs/roadmap.md` | v1 spec and milestones M0-M5 |
 | `docs/setup-guide.md` | User guide (install, Steam settings, wake, Discord, troubleshooting) |
 | `docs/releasing.md`, `docs/updates.md` | How releases and the updater work |
-| `.github/workflows/release.yml` | Builds the NSIS installer on a Windows runner |
+| `.github/workflows/ci.yml`, `release.yml` | Windows PR CI (`cargo test`, `cargo clippy`, version parity) and signed NSIS installer release workflow |
 
 ## Branches
 
-- **`claude/v1-build` is where all current work lives.** Feature branches were
-  cut from it and merged back by pull request. `main` was last synced at
-  preview 29; a PR brings it up to date (see the PR list).
-- `preview-NN` branches are what each test build was made from (sometimes
-  v1-build plus an unmerged PR). They are throwaway.
-- Suggested from here: merge v1-build into `main`, then branch new work from
-  `main` and open PRs into it.
+- **`main` is where all current work lives** (synced through PR #73 / Preview 55).
+  Branch new work from `main` and open PRs into it; George merges after
+  testing/review.
 
 ## Build and test
 
+- **Windows-only until after v1.0** (Linux app support is deferred post-1.0).
 - Normal Windows build: Rust stable + Tauri 2 prerequisites, then
   `cd src-tauri && cargo tauri build`. Installer lands in
   `src-tauri/target/release/bundle/nsis/`.
-- Quick check without Windows: `cargo check` works on Linux only for
-  non-`win` code; the Windows modules need the Windows target. Previews were
-  cross-compiled from Linux with mingw:
-  `rustup target add x86_64-pc-windows-gnu`, set
-  `CC/CXX/AR_x86_64_pc_windows_gnu=x86_64-w64-mingw32-*`, then
-  `cargo build --release --target x86_64-pc-windows-gnu`, and ship
-  `WebView2Loader.dll` next to the exe.
-- Set `SP_BUILD=preview-NN` in the environment when building a test build, or
-  Settings > About shows "(dev build)".
-- Test builds were handed over as zips named `steamed-potato-preview-NN.zip`
-  (last one: **preview 54**, the Steam layout fix switch). Keep numbering
-  from 55 so George's notes line up.
+- Test installers can also be built on GitHub's `windows-latest` runner via
+  **Actions → Release → Run workflow** on `main` (produces a signed NSIS
+  `x64-setup.exe` artifact without publishing a release).
+- Set `SP_BUILD=preview-NN` in the environment when building a manual preview,
+  or Settings > About shows "(dev build)". Last preview: **preview 55** (PR #73
+  hardening + refactor). Keep numbering from 56 if cutting manual previews.
 - Code standards (`.claude/code-standards.local.md`): files under 400 lines
   (Rust up to 600 soft / 800 hard), functions under 50 lines, complexity
-  under 15.
-- There is no automated test suite. Verification is George on his TV PC.
-  Write down a short "what to check" list with every preview.
+  under 15. All Rust files are currently ≤ 485 lines and all UI files ≤ 338.
+- Automated PR checks run on `windows-latest` (`.github/workflows/ci.yml`:
+  `cargo test --locked`, `cargo clippy --locked --all-targets`, and
+  `Cargo.toml`/`tauri.conf.json` version parity). Real hardware verification is
+  still George on his TV PC — write a short "what to check" list with every
+  preview.
 
 ## Owner's decisions (don't undo without asking)
 
@@ -147,27 +142,31 @@ things with a gamepad.
 ## What's left before public v1
 
 Owner to-dos:
-1. Make the updater signing key on his PC, add the GitHub secrets
-   `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, and
-   put the public key in `tauri.conf.json` (`plugins.updater.pubkey` is
-   `REPLACE_ME`; the app skips update checks until then). Steps:
-   `docs/updates.md`. Never commit the private key.
-2. Make the repo public by launch.
-3. Change the README's pre-release line, bump the version, tag `v1.0.0`
+1. ~~Make the updater signing key, add GitHub secrets, and set `pubkey` in
+   `tauri.conf.json`~~ — **Done 21 Dec 2026** (secrets set, pubkey committed in
+   PR #73, signed test installer built & installed via Release run `#50829928429`).
+2. Make the repo public by launch (required for anonymous auto-update downloads).
+3. Change the README's pre-release line, bump `version` to `1.0.0` in both
+   `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`, and tag `v1.0.0`
    (`docs/releasing.md`).
 
-Untested on real hardware:
+Active / untested on real hardware (as of 21 Dec 2026):
+- **Active check — idle WebView2 RAM:** After hiding the menu, initial RAM was
+  27.5 MB (0% CPU), then ~2 min later `Steamed Potato.exe` stayed flat at
+  13.8 MB while WebView2 rose to 17.4 MB (53.4 MB total). Check where it
+  settles after 10+ min; `ui/app.js` still runs `setInterval(tick, 10000)` and
+  rebuilds DOM on `controllers`/`now-playing`/`media` events while hidden —
+  pause/skip those while hidden if needed.
+- Preview 54 (Steam layout fix switch): apply, Undo and cancel passed in
+  preview 53; 54 only changes where focus lands after Steam restarts.
+- Installer/uninstaller (#30): signed test installer installed & running; still
+  need to test uninstall both ways (keep data vs delete data) and reinstall.
 - Xbox and Switch pads (#9), pairing a second Bluetooth pad (#19).
-- Preview 52 (phone remote: LAN-only peers, "set network to Private" note).
-- Preview 54 (Steam layout fix switch): apply, Undo and cancel passed on
-  George's PC in preview 53; 54 only changes where the menu lands after.
-- Installer: clean install, uninstall both ways, install over a preview (#30).
-- Two-week couch test (#31), footprint checks (#32).
+- Two-week couch test (#31).
 
-GitHub issues (open on 21 Dec 2026): M3 #19, #20; M4 #23, #25, #28; M5 #9,
-#29-#33; backlog #35-#38, #40, #41, #43. Several of these are already built
-(#20 low battery, #23 Watch, #25 sound output, #28 wake check, #29 release
-CI, #40 updates). Check with George before closing them.
-
-Backlog after v1: performance chip, profiles, recent games row / game
-launcher, quick shelf overlay, iPhone casting.
+GitHub issues (as of 21 Dec 2026):
+- Closed after TV-PC verification: #20, #23, #25, #28, #29, #32.
+- Still open for v1: #9, #19, #30, #31, #33, #40 (updater code built; waiting
+  on public repo + v1.0.0 release). Check with George before closing issues.
+- Backlog after v1: #35 performance chip, #36 profiles, #37 unified game
+  launcher, #38 quick shelf overlay, #41 Lock in Power menu, #43 iPhone casting.
