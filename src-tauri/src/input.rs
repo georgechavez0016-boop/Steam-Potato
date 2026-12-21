@@ -150,6 +150,8 @@ struct Ctl {
     last_power: Instant,
     last_hold_emit: Instant,
     scroll_acc: f32,
+    /// Sideways scroll from the right stick, for rows of shows.
+    hscroll_acc: f32,
     move_acc: (f32, f32),
     /// Kind of the pad that last pressed a button, for the on-screen glyphs.
     last_kind: String,
@@ -178,6 +180,7 @@ unsafe fn run() {
         last_power: Instant::now(),
         last_hold_emit: Instant::now(),
         scroll_acc: 0.0,
+        hscroll_acc: 0.0,
         move_acc: (0.0, 0.0),
         last_kind: String::new(),
     };
@@ -401,6 +404,7 @@ impl Ctl {
         if !pass.mode.uses_pointer() {
             self.move_acc = (0.0, 0.0);
             self.scroll_acc = 0.0;
+            self.hscroll_acc = 0.0;
             return;
         }
         let speed = pass.cfg.mouse_speed;
@@ -414,6 +418,8 @@ impl Ctl {
             if let Some((x, y, scale)) = stick(p, 2, 3) {
                 if y.abs() > x.abs() {
                     self.scroll_acc -= y * scale * 9.0;
+                } else {
+                    self.hscroll_acc += x * scale * 9.0;
                 }
             }
         }
@@ -427,6 +433,11 @@ impl Ctl {
             let w = (self.scroll_acc / 12.0).trunc() as i32;
             inject::mouse_wheel(w * 12);
             self.scroll_acc -= (w * 12) as f32;
+        }
+        if self.hscroll_acc.abs() >= 12.0 {
+            let w = (self.hscroll_acc / 12.0).trunc() as i32;
+            inject::mouse_hwheel(w * 12);
+            self.hscroll_acc -= (w * 12) as f32;
         }
     }
 
@@ -522,6 +533,14 @@ fn forward(mode: Mode, name: &'static str, down: bool, held_ms: u64, in_combo: b
         return;
     }
     // A combo button fires on release, and only if the combo didn't happen.
+    // Start also acts on a short tap's release when it isn't in the combo:
+    // holding it is Steam's Desktop Layout long-press.
+    if name == "start" && !in_combo {
+        if !down && held_ms < 400 {
+            on_named(mode, name, true);
+        }
+        return;
+    }
     if in_combo {
         let others_down = combo.iter().any(|&c| p.down[c]);
         if !down && !others_down && held_ms < 400 {
@@ -578,4 +597,46 @@ fn media_key(name: &str) {
         _ => return,
     };
     inject::key(vk);
+}
+
+/// A button pressed on the phone remote's Remote tab: acts as if a controller
+/// pressed it. "menu" opens or hides the menu, like the combo. With the menu
+/// hidden, directions, A and B become arrow keys, Enter and Esc for the app in front.
+pub fn remote_press(name: &str) {
+    const KNOWN: [&str; 9] = ["up", "down", "left", "right", "a", "b", "x", "y", "start"];
+    if name == "menu" {
+        crate::actions::toggle_menu();
+        return;
+    }
+    let Some(name) = KNOWN.iter().copied().find(|k| *k == name) else { return };
+    let mode = state::mode();
+    match mode {
+        Mode::Hidden => {
+            let vk = match name {
+                "up" => inject::VK_UP,
+                "down" => inject::VK_DOWN,
+                "left" => inject::VK_LEFT,
+                "right" => inject::VK_RIGHT,
+                "a" => inject::VK_RETURN,
+                "b" => inject::VK_ESCAPE,
+                "x" => inject::VK_SPACE,
+                _ => return,
+            };
+            inject::key(vk);
+        }
+        Mode::Mouse => match name {
+            "a" => {
+                inject::mouse_button(true, true);
+                inject::mouse_button(true, false);
+            }
+            "x" => {
+                inject::mouse_button(false, true);
+                inject::mouse_button(false, false);
+            }
+            "b" => crate::actions::show_menu(),
+            "y" => crate::actions::open_keyboard(),
+            _ => {}
+        },
+        _ => on_named(mode, name, true),
+    }
 }

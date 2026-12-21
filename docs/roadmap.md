@@ -1,4 +1,4 @@
-# Steam Potato roadmap and v1 plan
+# Steamed Potato roadmap and v1 plan
 
 > Copied on 2026-12-19 from the [roadmap Claude Doc](https://claude.ai/artifact/56hR15gRmfDQAFWGXPcunu). The roadmap was proposed and is still awaiting George's sign-off. Anything marked **(guess)** is an estimate, not a decision. Notes marked **[repo note]** were added in this copy and are not in the original.
 >
@@ -6,7 +6,7 @@
 
 ## Summary
 
-Steam Potato v1 ships in six milestones, M0 to M5, with a public GitHub release around May 2027 (guess). The first milestone is a week of spikes that settle the four open technical questions before any feature work depends on them.
+Steamed Potato v1 ships in six milestones, M0 to M5, with a public GitHub release around May 2027 (guess). The first milestone is a week of spikes that settle the four open technical questions before any feature work depends on them.
 
 **North star:** sit down, power on the PC, and control the key media and PC functions with a gamepad alone.
 

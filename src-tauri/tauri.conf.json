@@ -1,8 +1,9 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Steam Potato",
+  "productName": "Steamed Potato",
+  "mainBinaryName": "Steamed Potato",
   "version": "0.1.0",
-  "identifier": "io.github.steampotato",
+  "identifier": "io.github.steamedpotato",
   "build": {
     "frontendDist": "../ui"
   },
@@ -11,7 +12,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Steam Potato",
+        "title": "Steamed Potato",
         "url": "index.html",
         "fullscreen": true,
         "decorations": false,
@@ -21,7 +22,7 @@
       },
       {
         "label": "osk",
-        "title": "Steam Potato keyboard",
+        "title": "Steamed Potato keyboard",
         "url": "keyboard.html",
         "decorations": false,
         "visible": false,
@@ -38,11 +39,43 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis"],
-    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico"],
+    "targets": [
+      "nsis"
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
     "windows": {
-      "webviewInstallMode": { "type": "embedBootstrapper" },
-      "nsis": { "installMode": "currentUser" }
+      "webviewInstallMode": {
+        "type": "embedBootstrapper"
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "installerHooks": "installer/hooks.nsh",
+        "installerIcon": "icons/icon.ico",
+        "languages": [
+          "English"
+        ],
+        "displayLanguageSelector": false
+      }
+    },
+    "publisher": "Steamed Potato",
+    "homepage": "https://github.com/georgechavez0016-boop/steam-potato",
+    "shortDescription": "A gamepad-first menu for Windows PCs on living-room TVs",
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "REPLACE_ME: paste the one line from steamed-potato.key.pub (see docs/updates.md)",
+      "endpoints": [
+        "https://github.com/georgechavez0016-boop/steam-potato/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
     }
   }
 }

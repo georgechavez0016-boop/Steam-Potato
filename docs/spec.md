@@ -1,10 +1,10 @@
-# Steam Potato v1 spec
+# Steamed Potato v1 spec
 
 > Copied on 2026-12-19 from the [v1 spec Claude Doc](https://claude.ai/artifact/5aCsPwH1ebJt8taB7KhdDu). Notes marked **[repo note]** were added in this copy and are not in the original.
 
 ## Problem and goals
 
-Steam Potato v1 lets someone on the couch run a Windows gaming PC on a TV with only a gamepad: launch apps, switch windows, chat on Discord, pair controllers and power down, without reaching for a mouse or keyboard. Today Steam Big Picture covers games well, but anything outside Steam (a browser, File Explorer, Discord, a frozen game, Windows' own power and Bluetooth menus) still needs a mouse and keyboard.
+Steamed Potato v1 lets someone on the couch run a Windows gaming PC on a TV with only a gamepad: launch apps, switch windows, chat on Discord, pair controllers and power down, without reaching for a mouse or keyboard. Today Steam Big Picture covers games well, but anything outside Steam (a browser, File Explorer, Discord, a frozen game, Windows' own power and Bluetooth menus) still needs a mouse and keyboard.
 
 It is built for George's living-room PC first, then released free on GitHub for anyone with a TV-connected Windows gaming PC.
 
@@ -18,7 +18,7 @@ It is built for George's living-room PC first, then released free on GitHub for 
 
 **Non-goals for v1**
 
-- **Replacing Steam Big Picture.** It already handles games and the Steam store; Steam Potato steps aside when it opens.
+- **Replacing Steam Big Picture.** It already handles games and the Steam store; Steamed Potato steps aside when it opens.
 - **A game library or store.** Pinned apps and Steam's own artwork only; no scanning of other launchers.
 - **A live Discord voice widget** (who's talking, in-app mute state). It needs Discord's local connection, which only approved developers get; v1 embeds Discord's web app instead.
 - **Remapping controller buttons inside games.** Steam Input already does this.
@@ -79,10 +79,10 @@ It is built for George's living-room PC first, then released free on GitHub for 
 | Watch tab | Replaces Media. Square tiles for YouTube, Netflix, Twitch, Plex, Spotify, plus Add a service | Each tile opens the service's own Windows app if installed, else the website in a full-screen Edge app window with Mouse mode turned on (George's choice, 20 Dec); YouTube opens its TV layout, which already works with a controller | Low. Not embedded in our window: DRM video plays reliably only in the real app or browser |
 | Cast to PC | Wide card on Watch shows how to send video from a phone | YouTube links with a TV code; Spotify lists the PC as a device; Android phones can cast their screen via Windows Wireless Display | Medium. iPhone screen mirroring (AirPlay) isn't built into Windows and is out of v1 |
 | Sound output | New dock circle shows the current output and expands to a list (TV speakers, headset, soundbar) | A picks the output; no automatic switching | Medium. Windows has no public API for this; the common workaround (used by apps like EarTrumpet) is undocumented |
-| Wake from controller | Press the controller's Home button to wake the PC from sleep | Works where the hardware allows; Steam Potato turns on wake for the controller's USB receiver and shows a check screen saying whether this PC supports it | High. Built-in Bluetooth usually can't wake a sleeping PC ([Microsoft Q&A](https://learn.microsoft.com/en-us/answers/questions/4030464/allow-xbox-controller-integrated-bluetooth-to-wake)); a USB dongle with USB wake enabled in the BIOS works on many boards. Turning the TV on needs an HDMI-CEC adapter such as [Pulse-Eight's](https://support.pulse-eight.com/support/solutions/articles/30000053002-what-is-the-pulse-eight-cec-adapter-and-libcec-), since most PC graphics cards don't send CEC |
+| Wake from controller | Press the controller's Home button to wake the PC from sleep | Works where the hardware allows; Steamed Potato turns on wake for the controller's USB receiver and shows a check screen saying whether this PC supports it | High. Built-in Bluetooth usually can't wake a sleeping PC ([Microsoft Q&A](https://learn.microsoft.com/en-us/answers/questions/4030464/allow-xbox-controller-integrated-bluetooth-to-wake)); a USB dongle with USB wake enabled in the BIOS works on many boards. Turning the TV on needs an HDMI-CEC adapter such as [Pulse-Eight's](https://support.pulse-eight.com/support/solutions/articles/30000053002-what-is-the-pulse-eight-cec-adapter-and-libcec-), since most PC graphics cards don't send CEC |
 | Display controls (added 20 Dec, issue #52) | A Display circle in the dock: pick the main screen, turn HDR on or off per screen, and the Win+P modes (extend, duplicate, one screen only) | A layout change asks "Keep this?" and goes back by itself after 15 s without an answer; HDR changes take effect on the screen | Low. Main-screen switching confirmed on George's PC |
 | Ambient mode | After 10 idle minutes on Home, show game art, a large clock and controller batteries | Any button returns to Home; never shown during a game or video; Windows' own sleep timer still applies | Low |
-| Trackpad haptics | Steam Controller trackpads click and tick under your thumb when used in Steam Potato, as they do in Steam | A light tick as the pointer moves, a firmer click on a trackpad press and when focus moves between widgets; works with Steam closed; can be turned off in the config file | Medium. SDL turns off the controller's own haptics and offers only rumble, so Steam Potato sends Valve's haptic commands itself. **[repo note]** Tested on George's PC on 19 Dec: output reports 0x81 (pulse) and 0x82 (tick/click) are felt on both pads; feature reports 0xEA/0x8F are not |
+| Trackpad haptics | Steam Controller trackpads click and tick under your thumb when used in Steamed Potato, as they do in Steam | A light tick as the pointer moves, a firmer click on a trackpad press and when focus moves between widgets; works with Steam closed; can be turned off in the config file | Medium. SDL turns off the controller's own haptics and offers only rumble, so Steamed Potato sends Valve's haptic commands itself. **[repo note]** Tested on George's PC on 19 Dec: output reports 0x81 (pulse) and 0x82 (tick/click) are felt on both pads; feature reports 0xEA/0x8F are not |
 
 Mockups: [Watch tab](https://claude.ai/artifact/PcdPQieJToE3zpZV6R2j8B#artboard-Watch), [sound output](https://claude.ai/artifact/PcdPQieJToE3zpZV6R2j8B#artboard-AudioMenu), [ambient mode](https://claude.ai/artifact/PcdPQieJToE3zpZV6R2j8B#artboard-Ambient).
 
@@ -115,7 +115,7 @@ The look is set by the [TV menu mockup](https://claude.ai/artifact/PcdPQieJToE3z
 | Discord | Second webview loading Discord's web app | Kept alive while signed in so voice continues |
 | Keyboard | Separate always-on-top window that never takes focus | Sends keystrokes to the app in front |
 
-**Icons.** Pinned apps show their real icon, read from the app's .exe or Start menu shortcut at 256 px through the Windows shell; Store apps use their package logo. The tile tint is the icon's main colour, darkened so white text stays readable. Steam games use the artwork in Steam's local library cache. No company logos ship inside Steam Potato: every icon comes from the app already installed. If no icon is found, the tile shows the app's first letter.
+**Icons.** Pinned apps show their real icon, read from the app's .exe or Start menu shortcut at 256 px through the Windows shell; Store apps use their package logo. The tile tint is the icon's main colour, darkened so white text stays readable. Steam games use the artwork in Steam's local library cache. No company logos ship inside Steamed Potato: every icon comes from the app already installed. If no icon is found, the tile shows the app's first letter.
 
 **Packaging.** GitHub Actions builds a Windows installer and a portable .exe on each tagged release, posted to GitHub Releases. The repo stays private until v1 is done, then goes public under the MIT licence.
 

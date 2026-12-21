@@ -6,7 +6,11 @@ mod config;
 mod input;
 mod log;
 mod memory;
+mod migrate;
+mod remote;
+mod settings;
 mod state;
+mod updates;
 mod win;
 
 use serde_json::{json, Value};
@@ -31,6 +35,7 @@ async fn get_state() -> Value {
         "mode": state::mode(),
         "bigPicture": state::big_picture(),
         "ambientMinutes": cfg.ambient_minutes,
+        "theme": cfg.theme,
         "pcName": cfg.pc_name,
         "combo": cfg.combo,
     })
@@ -113,6 +118,20 @@ async fn toggle_pin_mouse(index: usize) -> Option<bool> {
             let on = !p.opens_in_mouse();
             p.mouse = Some(on);
             now = Some(on);
+        }
+    });
+    now
+}
+
+/// Move a Home tile one place left (-1) or right (+1). Returns its new index.
+#[tauri::command]
+async fn move_pin(index: usize, step: i32) -> Option<usize> {
+    let mut now = None;
+    state::update_config(|c| {
+        let to = index as i64 + step as i64;
+        if index < c.pins.len() && to >= 0 && (to as usize) < c.pins.len() {
+            c.pins.swap(index, to as usize);
+            now = Some(to as usize);
         }
     });
     now
@@ -266,6 +285,26 @@ async fn set_mute(muted: bool) -> Value {
     json!(audio::set_mute(muted))
 }
 
+/// What's playing in other apps (issue #42); null when nothing is.
+#[tauri::command]
+async fn media_now() -> Value {
+    json!(win::media::current().unwrap_or(None))
+}
+
+/// Play/pause/skip in the app that's playing: "toggle", "play", "pause", "next", "prev".
+#[tauri::command]
+async fn media_control(what: String) -> bool {
+    win::media::control(&what).unwrap_or(false)
+}
+
+/// Bring the playing app's window to the front ("Open Spotify").
+#[tauri::command]
+async fn media_open() -> bool {
+    let Some(h) = win::media::current().ok().flatten().and_then(|m| win::media::find_window(&m)) else { return false };
+    actions::switch_to(h);
+    true
+}
+
 #[tauri::command]
 async fn list_outputs() -> Value {
     json!(audio::outputs())
@@ -384,36 +423,125 @@ async fn ambient_art() -> Value {
     json!(steam::hero_art(12))
 }
 
+// ---------- Settings and Help ----------
+
+#[tauri::command]
+async fn get_settings() -> Value {
+    settings::current()
+}
+
+#[tauri::command]
+async fn set_setting(key: String, value: Value) -> Result<Value, String> {
+    settings::set(&key, &value)
+}
+
+#[tauri::command]
+async fn diagnostics() -> String {
+    settings::diagnostics()
+}
+
+/// Copy the diagnostics report to the clipboard. False if that failed.
+#[tauri::command]
+async fn copy_diagnostics() -> bool {
+    settings::copy_text(&settings::diagnostics())
+}
+
+#[tauri::command]
+async fn flush_dns() -> bool {
+    settings::flush_dns()
+}
+
 #[tauri::command]
 async fn wake_report() -> Value {
     json!(wake::report())
 }
 
+// ---------- Updates ----------
+
+#[tauri::command]
+async fn update_status() -> Value {
+    updates::pending()
+}
+
+#[tauri::command]
+async fn check_updates() -> Result<Value, String> {
+    updates::check(true).await
+}
+
+#[tauri::command]
+async fn install_update() -> Result<(), String> {
+    updates::install().await
+}
+
+#[tauri::command]
+async fn skip_update() {
+    updates::skip();
+}
+
+#[tauri::command]
+async fn update_later() {
+    updates::later();
+}
+
+// ---------- Phone remote ----------
+
+/// The Phone card opened (QR code, address and code) or closed.
+#[tauri::command]
+async fn phone_pairing(open: bool) -> Value {
+    if open {
+        remote::open_pairing()
+    } else {
+        remote::close_pairing();
+        Value::Null
+    }
+}
+
+/// X on the Phone card: forget every paired phone. Returns how many.
+#[tauri::command]
+async fn phone_forget() -> usize {
+    remote::forget_all()
+}
+
 fn main() {
+    // Before the log, settings or any web view open the folders.
+    migrate::carry_over_old_folders();
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|_app, _args, _cwd| {
             // Starting it again just opens the menu.
             actions::show_menu();
         }))
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec!["--startup"])))
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| setup(app))
         .on_window_event(on_window_event);
     with_commands(builder)
         .run(tauri::generate_context!())
-        .expect("error while running Steam Potato");
+        .expect("error while running Steamed Potato");
 }
 
 fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     state::init(app.handle().clone());
     // Open at sign-in, as George asked. Users can turn it off in Windows' Startup apps.
-    // Re-register every start so the entry points at this copy of the exe
+    // Re-register every start so the Run entry points at this copy of the exe
     // (a newer preview unzipped elsewhere used to keep starting the old one).
-    let _ = app.autolaunch().enable();
+    // No sign-in scheduled task: Microsoft Defender flags an unsigned app that
+    // makes one (Behavior:Win32/Persistence.A!ml) and quarantines it.
+    if state::config().start_with_windows {
+        let _ = app.autolaunch().enable();
+    }
+    // Startup entries left from the old "Steam Potato" name; off the UI thread.
+    std::thread::spawn(migrate::remove_old_name_entries);
+    let up = unsafe { windows::Win32::System::SystemInformation::GetTickCount64() } / 1000;
+    crate::log::line(&format!("start: Windows has been up {up} s"));
     build_tray(app)?;
     apps::warm_up();
     input::spawn();
     actions::watch_big_picture();
     actions::main_thread_heartbeat();
+    updates::spawn_checker();
+    win::media::start_watch();
+    // Listen for paired phones again (not before anyone has paired one).
+    std::thread::spawn(remote::start_if_paired);
     open_at_start(std::env::args().any(|a| a == "--startup"));
     Ok(())
 }
@@ -421,11 +549,11 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
 /// The tray icon: Open menu and Quit.
 fn build_tray(app: &mut tauri::App) -> tauri::Result<()> {
     let open = MenuItem::with_id(app, "open", "Open menu", true, None::<&str>)?;
-    let quit = MenuItem::with_id(app, "quit", "Quit Steam Potato", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", "Quit Steamed Potato", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&open, &quit])?;
     TrayIconBuilder::new()
         .icon(app.default_window_icon().cloned().expect("icon"))
-        .tooltip("Steam Potato: hold Back + Start for the menu")
+        .tooltip("Steamed Potato: hold Back + Start for the menu")
         .menu(&menu)
         .on_menu_event(|app, ev| match ev.id().as_ref() {
             "open" => {
@@ -447,7 +575,7 @@ fn open_at_start(startup: bool) {
             actions::show_menu();
         }
         if let Some(why) = config::load_error() {
-            actions::toast("Settings file has a mistake", &format!("Using default settings. {why}"));
+            actions::toast("Settings file has a mistake", &format!("{why} A copy is in config.broken.json."));
         }
     });
 }
@@ -480,12 +608,16 @@ fn with_commands(b: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
         pin_tiles,
         launch_pin,
         toggle_pin_mouse,
+        move_pin,
         pickable_apps,
         pickable_icons,
         pin_app,
         unpin,
         hide_menu,
         now_playing_close,
+        media_now,
+        media_control,
+        media_open,
         list_windows,
         focus_window,
         close_window,
@@ -519,5 +651,17 @@ fn with_commands(b: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
         open_cast,
         ambient_art,
         wake_report,
+        get_settings,
+        set_setting,
+        diagnostics,
+        copy_diagnostics,
+        flush_dns,
+        update_status,
+        check_updates,
+        install_update,
+        skip_update,
+        update_later,
+        phone_pairing,
+        phone_forget,
     ])
 }

@@ -37,7 +37,7 @@ pub fn show_menu() {
     crate::log::line("show_menu: start");
     // Remember what was in front, for the Now Playing card.
     if let Some(w) = wins::foreground() {
-        if !w.title.contains(BIG_PICTURE_TITLE) {
+        if !w.title.contains(BIG_PICTURE_TITLE) && !wins::is_shell(&w.exe) && !w.title.trim().is_empty() {
             let since = wins::started_secs_ago(w.pid);
             state::set_now_playing(Some(NowPlaying {
                 hwnd: w.hwnd,
@@ -83,7 +83,7 @@ pub fn show_menu() {
             wins::force_show(h);
         }
         let front = main_hwnd().is_some_and(wins::force_focus);
-        let fg = wins::foreground().map(|w| w.exe).unwrap_or_default();
+        let fg = wins::foreground_label();
         crate::log::line(&format!("show_menu: in front={front} (foreground now: {fg})"));
         SHOWING.store(false, std::sync::atomic::Ordering::Relaxed);
         if front {
@@ -332,7 +332,7 @@ pub fn open_keyboard() {
         }
     });
     state::set_mode(Mode::Keyboard);
-    state::emit_to("osk", "opened", serde_json::json!({}));
+    state::emit_to("osk", "opened", serde_json::json!({ "theme": state::config().theme }));
 }
 
 pub fn close_keyboard() {
@@ -432,9 +432,14 @@ pub fn osk_key(name: &str) {
 
 // ---------- YouTube TV ----------
 
+/// YouTube's TV layout in Steamed Potato's own browser, with uBlock Origin
+/// (George wants his ad blocker there, 20 Dec). Edge itself can't show the TV
+/// layout: its built-in per-site compatibility list overrides --user-agent on
+/// youtube.com, so YouTube sends the desktop site the d-pad can't drive.
+/// The pad sends TV keys (Media mode).
 pub fn open_youtube() {
-    let Some(app) = state::app().cloned() else { return };
     hide_discord();
+    let Some(app) = state::app().cloned() else { return };
     let a = app.clone();
     // Build off the main thread: creating a webview waits on the main thread,
     // so doing it there (or in a sync command) hangs the app.
@@ -445,16 +450,26 @@ pub fn open_youtube() {
             let _ = w.set_focus();
             return;
         }
+        let local = std::path::PathBuf::from(std::env::var("LOCALAPPDATA").unwrap_or_default()).join("SteamedPotato");
+        let extensions = crate::win::extensions::prepare(&local.join("extensions"));
         let url = "https://www.youtube.com/tv".parse().unwrap();
-        let built = WebviewWindowBuilder::new(&a, "media", WebviewUrl::External(url))
+        let mut builder = WebviewWindowBuilder::new(&a, "media", WebviewUrl::External(url))
             .title("YouTube")
             .user_agent(TV_USER_AGENT)
             .fullscreen(true)
             .decorations(false)
-            .background_color(tauri::window::Color(0, 0, 0, 255))
-            .build();
-        if let Ok(w) = built {
-            let _ = w.set_focus();
+            // Its own browser data: extension settings are per browser
+            // environment, and the menu's must stay as they are.
+            .data_directory(local.join("youtube-webview"))
+            .background_color(tauri::window::Color(0, 0, 0, 255));
+        if let Some(dir) = extensions {
+            builder = builder.browser_extensions_enabled(true).extensions_path(dir);
+        }
+        match builder.build() {
+            Ok(w) => {
+                let _ = w.set_focus();
+            }
+            Err(e) => crate::log::line(&format!("youtube: view not made: {e}")),
         }
     });
     state::set_mode(Mode::Media);
@@ -484,23 +499,37 @@ pub fn show_discord(x: f64, y: f64, w: f64, h: f64) {
     drop(app);
     crate::memory::discord_hidden(false);
     std::thread::spawn(move || {
+        let Some(win) = a.get_window("main") else { return };
+        // The menu is drawn for 1080p and scaled to the screen; zoom Discord
+        // the same way on bigger logical screens (a 4K TV at 100%), so its text
+        // isn't half the size of the menu around it. Never below 100%.
+        let zoom = win
+            .inner_size()
+            .ok()
+            .zip(win.scale_factor().ok())
+            .map(|(s, f)| s.to_logical::<f64>(f))
+            .map(|s| (s.width / 1920.0).min(s.height / 1080.0).max(1.0))
+            .unwrap_or(1.0);
         if let Some(wv) = a.get_webview(DISCORD_LABEL) {
             let _ = wv.set_position(LogicalPosition::new(x, y));
             let _ = wv.set_size(LogicalSize::new(w, h));
+            let _ = wv.set_zoom(zoom);
             let _ = wv.show();
             return;
         }
-        let Some(win) = a.get_window("main") else { return };
         let url = "https://discord.com/app".parse().unwrap();
         // Discord keeps you signed in through its own cookies in our WebView2 profile.
         // Its own WebView2 environment (own browser and GPU processes), so
         // unloading Discord frees everything it used, not just its page.
         let mut builder = tauri::webview::WebviewBuilder::new(DISCORD_LABEL, WebviewUrl::External(url));
         if let Some(local) = std::env::var_os("LOCALAPPDATA") {
-            builder = builder.data_directory(std::path::PathBuf::from(local).join("SteamPotato").join("discord-webview"));
+            builder = builder.data_directory(std::path::PathBuf::from(local).join("SteamedPotato").join("discord-webview"));
         }
         match win.add_child(builder, LogicalPosition::new(x, y), LogicalSize::new(w, h)) {
-            Ok(wv) => allow_discord_media(&wv),
+            Ok(wv) => {
+                let _ = wv.set_zoom(zoom);
+                allow_discord_media(&wv)
+            }
             Err(e) => state::emit_main("note", serde_json::json!({ "text": format!("Discord didn't open: {e}") })),
         }
     });
@@ -604,7 +633,7 @@ static TOAST_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::n
 
 fn show_toast(title: &str, body: &str, ms: u64, small: bool) {
     let Some(app) = state::app().cloned() else { return };
-    let q = format!("toast.html?t={}&b={}{}", enc(title), enc(body), if small { "&s=1" } else { "" });
+    let q = format!("toast.html?t={}&b={}&th={}{}", enc(title), enc(body), enc(&state::config().theme), if small { "&s=1" } else { "" });
     let (tw, th) = if small { (460.0, 104.0) } else { (520.0, 132.0) };
     let a = app.clone();
     // Build off the main thread: creating a webview waits on the main thread,
@@ -621,7 +650,7 @@ fn show_toast(title: &str, body: &str, ms: u64, small: bool) {
         }
         let label = format!("toast-{}", TOAST_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed));
         let built = WebviewWindowBuilder::new(&a, label, WebviewUrl::App(q.into()))
-            .title("Steam Potato")
+            .title("Steamed Potato")
             .decorations(false)
             .always_on_top(true)
             .skip_taskbar(true)
@@ -640,7 +669,12 @@ fn show_toast(title: &str, body: &str, ms: u64, small: bool) {
                 let scale = mon.scale_factor();
                 let size = mon.size().to_logical::<f64>(scale);
                 let pos = mon.position().to_logical::<f64>(scale);
-                let _ = w.set_position(LogicalPosition::new(pos.x + size.width - tw - 40.0, pos.y + 40.0));
+                // Sizes above are for a 1080p screen at 100%: grow or shrink with
+                // the screen, so a 4K TV at 100% or 720p at 150% gets the same look.
+                let k = (size.width / 1920.0).min(size.height / 1080.0).max(0.5);
+                let (w2, h2, gap) = ((tw * k).round(), (th * k).round(), (40.0 * k).round());
+                let _ = w.set_size(LogicalSize::new(w2, h2));
+                let _ = w.set_position(LogicalPosition::new(pos.x + size.width - w2 - gap, pos.y + gap));
             }
             no_activate(&w);
             let _ = w.show();
@@ -677,8 +711,49 @@ pub fn watch_big_picture() {
     std::thread::spawn(|| {
         let mut was_front = false;
         let mut was_open = false;
+        // Was Big Picture in front at the last look before it closed?
+        let mut was_in_use = false;
         let mut stale = 0u8;
+        let mut slept_before = wins::slept_ms();
+        // Wall-clock time at the end of the last look, and how long that
+        // look's own work took (a stall on the main thread shows up there).
+        let mut last_wall = std::time::SystemTime::now();
+        let mut last_work = Duration::ZERO;
+        // Set when the PC wakes from sleep; cleared once the menu is shown.
+        let mut show_after_wake = false;
         loop {
+            // The PC slept since the last look (Windows' own count of time
+            // asleep went up; a wall-clock gap also came from clock changes and
+            // stalls, and popped the menu over games). On wake the menu comes
+            // to the front, as a console's home screen would, once the PC is
+            // unlocked (nothing can take the front over the lock screen).
+            let work_started = std::time::Instant::now();
+            let slept = wins::slept_ms();
+            // Backup for PCs whose sleep Windows doesn't count that way
+            // (Modern Standby): the clock moved far more than this loop's
+            // own sleep and work explain.
+            let gap = std::time::SystemTime::now().duration_since(last_wall).unwrap_or_default();
+            let unexplained = gap.saturating_sub(last_work + Duration::from_millis(700));
+            if slept.saturating_sub(slept_before) > 2_000 || unexplained > Duration::from_secs(20) {
+                crate::log::line(&format!(
+                    "wake: PC was asleep (counted {} s, unexplained gap {} s); menu shows once unlocked",
+                    slept.saturating_sub(slept_before) / 1000,
+                    unexplained.as_secs()
+                ));
+                show_after_wake = true;
+            }
+            slept_before = slept;
+            if show_after_wake && !wins::session_locked() {
+                show_after_wake = false;
+                // Big Picture comes first, as everywhere else: leave it in front.
+                if state::big_picture() {
+                    crate::log::line("wake: unlocked, Big Picture is open, menu stays hidden");
+                } else {
+                    crate::log::line("wake: unlocked, showing the menu");
+                    std::thread::sleep(Duration::from_millis(800));
+                    show_menu();
+                }
+            }
             check_mode_matches_window(&mut stale);
             crate::memory::check_discord();
             let open = wins::find_title(BIG_PICTURE_TITLE);
@@ -686,14 +761,24 @@ pub fn watch_big_picture() {
             state::set_big_picture(open.is_some());
             if front && !was_front && matches!(state::mode(), Mode::Menu | Mode::Pointer) {
                 hide_menu(false);
-                toast("Steam Potato stepped aside", "Big Picture is in charge. Hold Back + Start for the menu.");
+                toast("Steamed Potato stepped aside", "Big Picture is in charge. Hold Back + Start for the menu.");
             }
-            // Big Picture closed: come back, as a console would.
+            // Big Picture closed while you were in it: come back, as a console would.
+            // If you had moved on to another app, stay out of its way.
             if was_open && open.is_none() && state::mode() == Mode::Hidden {
-                show_menu();
+                if was_in_use {
+                    show_menu();
+                } else {
+                    crate::log::line("big picture closed while another app was in front: menu stays hidden");
+                }
+            }
+            if open.is_some() {
+                was_in_use = front;
             }
             was_open = open.is_some();
             was_front = front;
+            last_work = work_started.elapsed();
+            last_wall = std::time::SystemTime::now();
             std::thread::sleep(Duration::from_millis(700));
         }
     });

@@ -100,6 +100,11 @@ pub fn mouse_wheel(amount: i32) {
     send(&[mouse(MOUSEEVENTF_WHEEL, 0, 0, amount)]);
 }
 
+/// Scroll sideways; positive scrolls right.
+pub fn mouse_hwheel(amount: i32) {
+    send(&[mouse(MOUSEEVENTF_HWHEEL, 0, 0, amount)]);
+}
+
 /// Mouse buttons we have pressed and not yet let go: bit 0 left, bit 1 right.
 static HELD: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
 

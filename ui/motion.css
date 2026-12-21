@@ -1,4 +1,4 @@
-/* Steam Potato motion: tab switches, menu show, pop-ups, focus moves, logo.
+/* Steamed Potato motion: tab switches, menu show, pop-ups, focus moves, logo.
    Options are picked on <body> with data-anim-* attributes (see index.html).
    Only opacity and transform move, so the GPU does the work. Infinite
    animations pause while the menu is hidden (body.asleep), and Windows'

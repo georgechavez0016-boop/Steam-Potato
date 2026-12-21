@@ -225,6 +225,18 @@ pub fn foreground_hwnd() -> Option<HWND> {
     (!h.0.is_null()).then_some(h)
 }
 
+/// For the log: the program and title of whatever window is in front, ours included.
+pub fn foreground_label() -> String {
+    let Some(h) = foreground_hwnd() else { return "nothing".into() };
+    unsafe {
+        let mut pid = 0u32;
+        GetWindowThreadProcessId(h, Some(&mut pid));
+        let exe = exe_of(pid);
+        let exe = exe.rsplit(['\\', '/']).next().unwrap_or("").to_string();
+        format!("{exe} '{}'", title_of(h))
+    }
+}
+
 pub fn is_visible(h: HWND) -> bool {
     unsafe { IsWindowVisible(h).as_bool() }
 }
@@ -308,6 +320,39 @@ pub fn started_secs_ago(pid: u32) -> u64 {
     }
 }
 
+/// Windows' own shell pieces (Start, Search, notification and input panels),
+/// which are never the app you were using. File Explorer windows still count.
+pub fn is_shell(exe: &str) -> bool {
+    const SHELL: [&str; 7] = [
+        "searchhost.exe", "searchapp.exe", "startmenuexperiencehost.exe", "shellexperiencehost.exe",
+        "textinputhost.exe", "lockapp.exe", "shellhost.exe",
+    ];
+    let name = exe.rsplit(['\\', '/']).next().unwrap_or(exe).to_ascii_lowercase();
+    SHELL.contains(&name.as_str())
+}
+
+/// The PC is locked (or the sign-in screen is up): nothing can come to the front.
+pub fn session_locked() -> bool {
+    use windows::Win32::System::StationsAndDesktops::*;
+    unsafe {
+        // While locked the input desktop is Winlogon's, which we can't open.
+        match OpenInputDesktop(DESKTOP_CONTROL_FLAGS(0), false, DESKTOP_ACCESS_FLAGS(0x0100)) {
+            Ok(d) => {
+                let _ = CloseDesktop(d);
+            }
+            Err(_) => return true,
+        }
+        // The lock screen picture before sign-in is LockApp on the normal desktop.
+        let h = GetForegroundWindow();
+        if h.is_invalid() {
+            return false;
+        }
+        let mut pid = 0u32;
+        GetWindowThreadProcessId(h, Some(&mut pid));
+        exe_of(pid).to_ascii_lowercase().ends_with("lockapp.exe")
+    }
+}
+
 pub fn is_alive(h: isize) -> bool {
     unsafe { IsWindow(Some(hwnd(h))).as_bool() }
 }
@@ -334,5 +379,18 @@ pub fn own_visible() -> Vec<(HWND, String, String)> {
                 (h, title_of(h), String::from_utf16_lossy(&class[..n.max(0) as usize]))
             })
             .collect()
+    }
+}
+
+/// Milliseconds the PC has spent asleep or hibernating since it started.
+/// Windows keeps one clock that counts sleep (tick count) and one that
+/// doesn't (unbiased interrupt time); the difference is the time asleep.
+/// Clock changes and busy threads can't move it.
+pub fn slept_ms() -> u64 {
+    unsafe {
+        let ticks = windows::Win32::System::SystemInformation::GetTickCount64();
+        let mut unbiased = 0u64;
+        let _ = windows::Win32::System::WindowsProgramming::QueryUnbiasedInterruptTime(&mut unbiased);
+        ticks.saturating_sub(unbiased / 10_000)
     }
 }

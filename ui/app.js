@@ -1,4 +1,4 @@
-// Steam Potato menu: buttons and actions. Loaded last; the other scripts define the parts.
+// Steamed Potato menu: buttons and actions. Loaded last; the other scripts define the parts.
 "use strict";
 
 // ---------- Actions ----------
@@ -12,6 +12,10 @@ const ACTIONS = {
   "np-resume": () => invoke("hide_menu", { resume: true }),
   "np-close": async () => { await invoke("now_playing_close", { force: false }); note("Asked it to close"); },
   "np-force": () => note(`Hold ${btnName("y")} to force close`),
+  "media-prev": () => mediaControl("prev"),
+  "media-toggle": () => mediaControl("toggle"),
+  "media-next": () => mediaControl("next"),
+  "media-open": async () => { if (!(await invoke("media_open"))) note(`Couldn't find ${ui.media ? ui.media.app : "its"} window`); },
   "win": (n) => invoke("focus_window", { hwnd: Number(n.dataset.hwnd) }),
   "mouse": () => invoke("mouse_mode"),
   "keyboard": () => invoke("open_keyboard"),
@@ -26,6 +30,7 @@ const ACTIONS = {
   "disp-keep": () => keepDisplay(),
   "disp-revert": () => revertDisplay(),
   "pair": () => openPairing(),
+  "phone": () => openPhone(),
   "mute": () => toggleMute(),
   "set-output": (n) => setOutput(n),
   "sleep": () => { closeLayer(); invoke("power_action", { action: "sleep" }); },
@@ -49,6 +54,8 @@ async function activate(n) {
 function back() {
   if (ui.layer === "ambient") return stopAmbient();
   if (ui.layer === "disp-confirm") return revertDisplay();
+  if (ui.layer === "update-prompt") return updateLater();
+  if (ui.layer === "phone-pair") return closePhone();
   if (ui.layer) return closeLayer();
   if (ui.mode === "pointer") return setPointer(false);
   if (ui.tab !== "home") return showTab("home");
@@ -114,6 +121,10 @@ function onPad({ b }) {
   if (ui.mode === "keyboard") return;
   if (ui.layer === "ambient") { stopAmbient(); return; }
   if (ui.mode === "pointer") { onPointerPad(b); return; }
+  if (updatePad(b)) return;
+  if (phonePad(b)) return;
+  if (setupPad(b)) return;
+  if (settingsPad(b)) return;
   const run = PAD[b];
   if (run) run(b);
 }
@@ -124,6 +135,7 @@ function onPointerPad(b) {
   else if (b === "y") invoke("open_keyboard");
   else if (b === "lb") { setPointer(false); cycleTab(-1); }
   else if (b === "rb") { setPointer(false); cycleTab(1); }
+  else if (b === "start") { setPointer(false); openOptions(); }
 }
 
 // Left and right on the volume row change the volume; otherwise directions move focus.
@@ -143,6 +155,12 @@ const PAD = {
   x: () => { minimizeFocused(); unpinFocused(); },
   lb: () => { if (canSwitchTab()) cycleTab(-1); },
   rb: () => { if (canSwitchTab()) cycleTab(1); },
+  // A tap of Start (it acts on release, so Steam's long-press never starts).
+  start: () => { if (canSwitchTab()) openOptions(); },
+  // Music shortcuts, only while the menu is open (#42).
+  lt: () => mediaControl("prev"),
+  rt: () => mediaControl("next"),
+  rs: () => mediaControl("toggle"),
 };
 
 // ---------- Events from Rust ----------
@@ -160,13 +178,14 @@ listen("mode", ({ mode }) => {
   if (mode === "hidden" || mode === "mouse") Motion.menuOut();
   else if (mode === "menu") Motion.menuIn();
 });
+listen("media", (m) => setMedia(m));
 listen("goto", ({ tab }) => showTab(tab));
 listen("bt-devices", (list) => { btFound = list || []; renderBt(); });
 listen("shown", () => {
   Motion.menuIn();
   ui.idleSince = Date.now();
   if (ui.layer === "ambient") stopAmbient();
-  refreshVolume(); refreshOutputs(); refreshDisplays(); loadPins();
+  refreshVolume(); refreshOutputs(); refreshDisplays(); loadPins(); refreshMedia();
   if (ui.tab === "windows") refreshWindows();
   if (ui.tab === "discord") placeDiscord();
   ensureFocus();
@@ -189,9 +208,11 @@ document.addEventListener("click", (e) => {
   applyGlyphs();
   ui.nowPlaying = s.nowPlaying || null;
   ui.ambientMinutes = s.ambientMinutes ?? 10;
+  applyTheme(s.theme);
   $("#cast-title").textContent = `Cast to ${s.pcName || "this PC"}`;
   renderControllers(); renderLive();
   await loadPins();
+  refreshMedia();
   refreshVolume(); refreshOutputs();
   tick(); setInterval(tick, 10000);
   ensureFocus();

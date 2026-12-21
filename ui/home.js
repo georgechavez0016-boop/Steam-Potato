@@ -60,6 +60,9 @@ function holdRing() {
 function renderLive() {
   const box = $("#live");
   const np = ui.nowPlaying;
+  // No game or app running: music from another app gets the card (George's pick, #42).
+  if (!np && ui.media) return renderMedia(box);
+  clearInterval(mediaTimer);
   if (!np) {
     box.className = "live idle";
     box.replaceChildren("Nothing running yet. Pick something below.");
@@ -81,6 +84,75 @@ function renderLive() {
   ui.focus = null;
   ensureFocus();
 }
+// ---------- Music and other media (#42) ----------
+// Our own drawings (static strings, never data from outside).
+const MEDIA_ICONS = {
+  prev: '<svg width="30" height="30" viewBox="0 0 24 24" fill="#E9EDF2"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg>',
+  next: '<svg width="30" height="30" viewBox="0 0 24 24" fill="#E9EDF2"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg>',
+  pause: '<svg width="26" height="26" viewBox="0 0 24 24" fill="#0D1117"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>',
+  play: '<svg width="28" height="28" viewBox="0 0 24 24" fill="#0D1117"><path d="M7 4v16l13-8z"/></svg>',
+  bars: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 10v4M9 6v12M14 9v6M19 7v10"/></svg>',
+};
+function mediaIcon(name) { const s = el("span"); s.innerHTML = MEDIA_ICONS[name]; return s.firstElementChild; }
+let mediaTimer = 0;
+const fmtTime = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+// Where the track is now: the app's position plus the time since it was read.
+function mediaPos(m) {
+  if (m.position < 0) return -1;
+  const p = m.position + (m.playing ? (Date.now() - m.sent_ms) / 1000 : 0);
+  return Math.min(p, m.duration > 0 ? m.duration : p);
+}
+function renderMedia(box) {
+  const m = ui.media;
+  const had = ui.focus && box.contains(ui.focus) ? ui.focus.dataset.act : null;
+  box.className = "live media";
+  const art = el("div", { class: "live-art media-art" });
+  if (m.art) art.append(el("img", { src: m.art, alt: "" }));
+  else art.append(el("span", { class: "letter" }, (m.app || "?").slice(0, 1).toUpperCase()));
+  const body = el("div", { class: "live-body" },
+    el("span", { class: "live-tag" + (m.playing ? "" : " paused") }, mediaIcon("bars"), `${m.playing ? "Playing" : "Paused"} on ${m.app}`),
+    el("span", { class: "live-title" }, m.title),
+    el("span", { class: "media-sub" }, [m.artist, m.album].filter(Boolean).join(" · ")));
+  if (m.duration > 0) {
+    body.append(el("div", { class: "media-prog" }, el("span", { id: "media-pos" }, fmtTime(mediaPos(m))),
+      el("div", { class: "media-track" }, el("div", { class: "media-fill", id: "media-fill" })), el("span", {}, fmtTime(m.duration))));
+  }
+  const btn = (act, ico, on, extra = "") => el("button", { class: `media-btn${extra}${on ? " f" : " off"}`, "data-act": act, "aria-label": act.slice(6) }, mediaIcon(ico));
+  body.append(el("div", { class: "media-actions" },
+    btn("media-prev", "prev", m.can_prev),
+    btn("media-toggle", m.playing ? "pause" : "play", m.can_play_pause, " play"),
+    btn("media-next", "next", m.can_next),
+    el("button", { class: "pill f", "data-act": "media-open" }, `Open ${m.app}`)));
+  box.replaceChildren(art, body);
+  tickMedia();
+  clearInterval(mediaTimer);
+  if (m.playing && m.duration > 0) mediaTimer = setInterval(tickMedia, 1000);
+  $("#legend-media").hidden = false;
+  if (had) { const n = $(`[data-act="${had}"]`, box); if (n) { ui.focus = null; setFocus(n); } }
+  ensureFocus();
+}
+function tickMedia() {
+  const m = ui.media, f = $("#media-fill");
+  if (!m || !f) return;
+  const p = mediaPos(m);
+  f.style.width = `${(100 * p / m.duration).toFixed(2)}%`;
+  $("#media-pos").textContent = fmtTime(p);
+}
+// A new "media" message from Windows (null when nothing plays).
+function setMedia(m) {
+  ui.media = m && m.title ? m : null;
+  $("#legend-media").hidden = !ui.media;
+  if (!ui.nowPlaying) renderLive();
+}
+async function refreshMedia() { setMedia(await invoke("media_now")); }
+// Play/pause/skip from the card or the shortcuts, then show the result quickly.
+async function mediaControl(what) {
+  if (!ui.media) return;
+  const ok = await invoke("media_control", { what });
+  if (!ok) note(`${ui.media ? ui.media.app : "The player"} didn't take that`);
+  setTimeout(refreshMedia, 350);
+}
+
 function tile(t, i, kind) {
   const face = el("span", { class: "tile-face", style: `background:${t.tint || "#1F2733"}` });
   if (t.icon) face.append(el("img", { src: t.icon, alt: "" }));
