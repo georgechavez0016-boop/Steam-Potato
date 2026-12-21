@@ -1,0 +1,95 @@
+# Builds the Windows installer (NSIS setup .exe) on a Windows runner.
+#
+# - Push a tag like v0.2.0 (matching "version" in src-tauri/tauri.conf.json):
+#   builds and publishes a GitHub Release with the setup .exe, plus the .sig and
+#   latest.json that auto updates read, when the updater signing key is set.
+# - Run it by hand from the Actions tab (Run workflow): builds a test installer
+#   and attaches it to the run as an artifact, without making a release.
+#
+# Unsigned on purpose for now (no code-signing certificate), so Windows shows
+# an "unknown publisher" SmartScreen warning on first run.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      # Updater signing key (minisign), made by `tauri signer generate`.
+      # Repo Settings > Secrets and variables > Actions.
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Read the app version
+        id: version
+        shell: pwsh
+        run: |
+          $version = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          "version=$version" >> $env:GITHUB_OUTPUT
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            if ($env:GITHUB_REF_NAME -ne "v$version") {
+              Write-Error "Tag $env:GITHUB_REF_NAME doesn't match version $version in src-tauri/tauri.conf.json. Bump the version there, commit, and tag v$version."
+              exit 1
+            }
+            "tag=v$version" >> $env:GITHUB_OUTPUT
+            $build = "v$version"
+          } else {
+            $build = "test build $($env:GITHUB_SHA.Substring(0, 7))"
+          }
+          # Shown in Settings > Copy diagnostics.
+          "SP_BUILD=$build" >> $env:GITHUB_ENV
+
+      - name: Without the signing key, build without updater files
+        shell: pwsh
+        run: |
+          if ($env:TAURI_SIGNING_PRIVATE_KEY) {
+            "TAURI_EXTRA_ARGS=" >> $env:GITHUB_ENV
+          } else {
+            Write-Output "::warning::TAURI_SIGNING_PRIVATE_KEY isn't set, so this build has no .sig or latest.json and installed copies won't see it as an update."
+            '{ "bundle": { "createUpdaterArtifacts": false } }' | Set-Content -Path src-tauri/ci-no-updater.json
+            "TAURI_EXTRA_ARGS=--config src-tauri/ci-no-updater.json" >> $env:GITHUB_ENV
+          }
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+
+      - name: Build the installer (and publish the release on a tag)
+        id: tauri
+        uses: tauri-apps/tauri-action@v1
+        with:
+          args: ${{ env.TAURI_EXTRA_ARGS }}
+          tagName: ${{ steps.version.outputs.tag }}
+          releaseName: Steamed Potato ${{ steps.version.outputs.tag }}
+          releaseBody: |
+            Download the file ending in **x64-setup.exe** under Assets below and run it. It installs for your Windows account only (no admin prompt) and starts with Windows.
+
+            Windows may say "Windows protected your PC" because the app isn't code-signed yet: choose **More info**, then **Run anyway**.
+
+            Already installed? Run the new setup over it; your settings, pins and Discord sign-in are kept.
+          releaseDraft: false
+          prerelease: false
+          uploadUpdaterJson: true
+          updaterJsonPreferNsis: true
+          uploadWorkflowArtifacts: true
+          workflowArtifactNamePattern: steamed-potato-[version]-[platform]-[arch]-[bundle]

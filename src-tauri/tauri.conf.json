@@ -1,6 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Steamed Potato",
+  "mainBinaryName": "Steamed Potato",
   "version": "0.1.0",
   "identifier": "io.github.steamedpotato",
   "build": {
@@ -52,9 +53,18 @@
         "type": "embedBootstrapper"
       },
       "nsis": {
-        "installMode": "currentUser"
+        "installMode": "currentUser",
+        "installerHooks": "installer/hooks.nsh",
+        "installerIcon": "icons/icon.ico",
+        "languages": [
+          "English"
+        ],
+        "displayLanguageSelector": false
       }
     },
+    "publisher": "Steamed Potato",
+    "homepage": "https://github.com/georgechavez0016-boop/steam-potato",
+    "shortDescription": "A gamepad-first menu for Windows PCs on living-room TVs",
     "createUpdaterArtifacts": true
   },
   "plugins": {
