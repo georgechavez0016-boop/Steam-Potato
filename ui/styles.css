@@ -91,10 +91,10 @@ nav.places { display: flex; align-items: center; gap: 8px; }
 .tile-face .letter { font-family: var(--display); font-size: 96px; font-weight: 600; color: var(--text-2); }
 /* One row that scrolls with the focus. It runs into the side margins, so a
    tile past the edge peeks in faded, a hint that there's more that way. */
-#pins, #services { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 20px 96px; margin: -20px -96px; scroll-padding-inline: 96px;
+#pins { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 20px 96px; margin: -20px -96px; scroll-padding-inline: 96px;
   -webkit-mask-image: linear-gradient(to right, transparent 0, #000 72px, #000 calc(100% - 72px), transparent 100%);
           mask-image: linear-gradient(to right, transparent 0, #000 72px, #000 calc(100% - 72px), transparent 100%); }
-#pins::-webkit-scrollbar, #services::-webkit-scrollbar { display: none; }
+#pins::-webkit-scrollbar { display: none; }
 .tile { flex: none; }
 .tile-face { position: relative; }
 /* Opens in Mouse mode: the dock's Mouse arrow in the tile's corner. */
@@ -172,12 +172,22 @@ body[data-pad="steam"] #legend b { background: transparent; }
 body.pointer .pointer-hint { display: block; }
 
 /* ---------- Watch tab ---------- */
-.watch-top { display: flex; flex-direction: column; gap: 40px; padding-top: 20px; }
-.cast { background: var(--panel); border-radius: 32px; padding: 28px 36px; display: flex; align-items: center; gap: 40px; }
-.cast .head { display: flex; flex-direction: column; gap: 6px; min-width: 360px; }
-.cast .head .tag { color: var(--good); font-size: 22px; font-weight: 600; }
-.cast .head .title { font-family: var(--display); font-size: 36px; font-weight: 600; }
-.cast .opts { display: flex; gap: 16px; flex-wrap: wrap; }
+#watch { padding: 16px 0; }
+.watch-top { display: flex; flex-direction: column; justify-content: center; gap: 24px; flex: 1; min-height: 0; }
+#services { display: grid; grid-template-columns: repeat(4, 216px); justify-content: center; gap: 20px 56px; padding: 22px; margin: -22px; overflow-y: auto; scrollbar-width: none; }
+#services::-webkit-scrollbar { display: none; }
+#services .tile { width: 216px; gap: 12px; }
+#services .tile-face { width: 216px; height: 216px; border-radius: 36px; }
+#services .tile-face img { width: 100px; height: 100px; }
+#services .tile-face .letter { font-size: 86px; }
+#services .tile-name { font-size: 24px; line-height: 1.2; }
+#services .mouse-badge { right: 12px; bottom: 12px; width: 44px; height: 44px; }
+.cast { background: var(--panel); border-radius: 26px; padding: 16px 28px; display: flex; align-items: center; gap: 24px; }
+.cast .head { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cast .head .tag { color: var(--good); font-size: 22px; font-weight: 600; line-height: 1.15; }
+.cast .head .title { font-family: var(--display); font-size: 30px; font-weight: 600; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cast .opts { margin-left: auto; display: flex; gap: 12px; flex-wrap: nowrap; }
+.cast .pill { padding: 12px 22px; }
 
 /* ---------- Full-screen layers: pairing, ambient ---------- */
 .layer { position: absolute; inset: 0; background: var(--bg); display: none; padding: 52px 96px 48px; z-index: 40; flex-direction: column; gap: 28px; }
