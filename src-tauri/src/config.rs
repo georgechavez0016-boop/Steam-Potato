@@ -69,6 +69,8 @@ pub struct Config {
     pub haptic_gain: i8,
     /// A short pop-up naming the control mode each time it changes.
     pub mode_toasts: bool,
+    /// Start with Windows (the sign-in Run entry).
+    pub start_with_windows: bool,
     pub pins: Vec<Pin>,
     pub services: Vec<Service>,
     /// Default Watch tiles this settings file has already been given, so a
@@ -90,6 +92,7 @@ impl Default for Config {
             haptics: true,
             haptic_gain: -4,
             mode_toasts: true,
+            start_with_windows: true,
             pins: vec![
                 Pin { name: "Big Picture".into(), target: "steam://open/bigpicture".into(), icon: "steam".into(), ..Default::default() },
                 Pin { name: "Browser".into(), target: "https://www.google.com".into(), icon: "browser".into(), ..Default::default() },
