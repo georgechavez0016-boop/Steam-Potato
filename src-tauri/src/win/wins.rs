@@ -381,3 +381,16 @@ pub fn own_visible() -> Vec<(HWND, String, String)> {
             .collect()
     }
 }
+
+/// Milliseconds the PC has spent asleep or hibernating since it started.
+/// Windows keeps one clock that counts sleep (tick count) and one that
+/// doesn't (unbiased interrupt time); the difference is the time asleep.
+/// Clock changes and busy threads can't move it.
+pub fn slept_ms() -> u64 {
+    unsafe {
+        let ticks = windows::Win32::System::SystemInformation::GetTickCount64();
+        let mut unbiased = 0u64;
+        let _ = windows::Win32::System::WindowsProgramming::QueryUnbiasedInterruptTime(&mut unbiased);
+        ticks.saturating_sub(unbiased / 10_000)
+    }
+}

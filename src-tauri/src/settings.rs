@@ -26,6 +26,7 @@ pub fn current() -> Value {
         "update_check": c.update_check,
         "version": env!("CARGO_PKG_VERSION"),
         "config_path": crate::config::dir().join("config.json").to_string_lossy(),
+        "config_error": crate::config::load_error(),
     })
 }
 
@@ -41,7 +42,11 @@ pub fn set(key: &str, value: &Value) -> Result<Value, String> {
                 .iter()
                 .filter_map(|v| v.as_str().map(str::to_string))
                 .collect();
-            let ok = list.len() >= 2 && list.iter().all(|b| COMBO_BUTTONS.contains(&b.as_str()));
+            let mut unique = list.clone();
+            unique.sort();
+            unique.dedup();
+            // Two different buttons at least: "back, back" would be Back alone.
+            let ok = unique.len() >= 2 && unique.len() == list.len() && list.iter().all(|b| COMBO_BUTTONS.contains(&b.as_str()));
             if !ok {
                 return Err(bad());
             }

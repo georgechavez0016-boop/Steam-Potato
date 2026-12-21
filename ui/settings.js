@@ -201,7 +201,12 @@ function showSection(id) {
   pane.scrollTop = 0;
   applyGlyphs(pane);
   const help = SECTIONS.findIndex((s) => s.id === id) > SECTIONS.findIndex((s) => s.group === "Help");
-  $("#set-sub").textContent = help ? "Fixes for common snags" : "Changes save right away";
+  // While the settings file couldn't be read, the first change writes the
+  // defaults over it, so say so where changes are made (a copy is kept).
+  const broken = !help && settings && settings.config_error;
+  $("#set-sub").textContent = help ? "Fixes for common snags"
+    : broken ? "Settings file had a mistake, so defaults are in use. A change here replaces it (copy kept in config.broken.json)."
+    : "Changes save right away";
   const foot = $("#set-foot");
   foot.replaceChildren(...[
     el("span", {}, el("b", { "data-btn": "a" }, "A"), help ? "Open" : "Change"),

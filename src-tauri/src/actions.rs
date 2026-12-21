@@ -695,24 +695,45 @@ pub fn watch_big_picture() {
         // Was Big Picture in front at the last look before it closed?
         let mut was_in_use = false;
         let mut stale = 0u8;
-        let mut last_tick = std::time::SystemTime::now();
+        let mut slept_before = wins::slept_ms();
+        // Wall-clock time at the end of the last look, and how long that
+        // look's own work took (a stall on the main thread shows up there).
+        let mut last_wall = std::time::SystemTime::now();
+        let mut last_work = Duration::ZERO;
         // Set when the PC wakes from sleep; cleared once the menu is shown.
         let mut show_after_wake = false;
         loop {
-            // A long gap between two looks means the PC slept. On wake the menu
-            // comes to the front, as a console's home screen would, once the PC
-            // is unlocked (nothing can take the front over the lock screen).
-            let now = std::time::SystemTime::now();
-            if now.duration_since(last_tick).map_or(false, |d| d > Duration::from_secs(8)) {
-                crate::log::line("wake: PC was asleep; menu shows once unlocked");
+            // The PC slept since the last look (Windows' own count of time
+            // asleep went up; a wall-clock gap also came from clock changes and
+            // stalls, and popped the menu over games). On wake the menu comes
+            // to the front, as a console's home screen would, once the PC is
+            // unlocked (nothing can take the front over the lock screen).
+            let work_started = std::time::Instant::now();
+            let slept = wins::slept_ms();
+            // Backup for PCs whose sleep Windows doesn't count that way
+            // (Modern Standby): the clock moved far more than this loop's
+            // own sleep and work explain.
+            let gap = std::time::SystemTime::now().duration_since(last_wall).unwrap_or_default();
+            let unexplained = gap.saturating_sub(last_work + Duration::from_millis(700));
+            if slept.saturating_sub(slept_before) > 2_000 || unexplained > Duration::from_secs(20) {
+                crate::log::line(&format!(
+                    "wake: PC was asleep (counted {} s, unexplained gap {} s); menu shows once unlocked",
+                    slept.saturating_sub(slept_before) / 1000,
+                    unexplained.as_secs()
+                ));
                 show_after_wake = true;
             }
-            last_tick = now;
+            slept_before = slept;
             if show_after_wake && !wins::session_locked() {
                 show_after_wake = false;
-                crate::log::line("wake: unlocked, showing the menu");
-                std::thread::sleep(Duration::from_millis(800));
-                show_menu();
+                // Big Picture comes first, as everywhere else: leave it in front.
+                if state::big_picture() {
+                    crate::log::line("wake: unlocked, Big Picture is open, menu stays hidden");
+                } else {
+                    crate::log::line("wake: unlocked, showing the menu");
+                    std::thread::sleep(Duration::from_millis(800));
+                    show_menu();
+                }
             }
             check_mode_matches_window(&mut stale);
             crate::memory::check_discord();
@@ -737,6 +758,8 @@ pub fn watch_big_picture() {
             }
             was_open = open.is_some();
             was_front = front;
+            last_work = work_started.elapsed();
+            last_wall = std::time::SystemTime::now();
             std::thread::sleep(Duration::from_millis(700));
         }
     });

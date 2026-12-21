@@ -5,6 +5,7 @@
 const upd = {
   info: null,      // { version, current, notes } of the update on offer
   busy: false,     // downloading or installing: the prompt can't be closed
+  openedAt: 0,     // when the prompt last opened (Date.now())
 };
 
 // Offer it only while the menu is up and nothing else is open, so it never
@@ -24,6 +25,10 @@ function openUpdatePrompt(info) {
   $("#upd-row").hidden = false;
   $("#upd-hint").hidden = false;
   openLayer("update-prompt");
+  // Start on Later, and ignore A for a moment: the prompt can slide in just
+  // as you press A to open something, and that press mustn't start an update.
+  setFocus($('[data-act="upd-later"]'));
+  upd.openedAt = Date.now();
 }
 
 function updateLater() {
@@ -66,7 +71,7 @@ function updatePad(b) {
 }
 
 Object.assign(ACTIONS, {
-  "upd-now": () => updateNow(),
+  "upd-now": () => { if (Date.now() - (upd.openedAt || 0) >= 600) updateNow(); },
   "upd-later": () => updateLater(),
   "upd-skip": () => {
     const v = upd.info && upd.info.version;
