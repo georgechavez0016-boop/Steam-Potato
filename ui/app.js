@@ -150,17 +150,17 @@ const canSwitchTab = () => !ui.layer || ui.layer.startsWith("pop-");
 // What each button does in the menu.
 const PAD = {
   up: onDirection, down: onDirection, left: onDirection, right: onDirection,
-  a: () => activate(ui.focus),
+  a: () => activate(ui.focus).catch((e) => console.error("activate", e)),
   b: () => back(),
   x: () => { minimizeFocused(); unpinFocused(); },
   lb: () => { if (canSwitchTab()) cycleTab(-1); },
   rb: () => { if (canSwitchTab()) cycleTab(1); },
   // A tap of Start (it acts on release, so Steam's long-press never starts).
   start: () => { if (canSwitchTab()) openOptions(); },
-  // Music shortcuts, only while the menu is open (#42).
-  lt: () => mediaControl("prev"),
-  rt: () => mediaControl("next"),
-  rs: () => mediaControl("toggle"),
+  // Music shortcuts, only while the menu is open and no layer is up (#42).
+  lt: () => { if (!ui.layer) mediaControl("prev"); },
+  rt: () => { if (!ui.layer) mediaControl("next"); },
+  rs: () => { if (!ui.layer) mediaControl("toggle"); },
 };
 
 // ---------- Events from Rust ----------
@@ -177,6 +177,7 @@ listen("mode", ({ mode }) => {
   document.body.classList.toggle("asleep", mode === "hidden" || mode === "mouse");
   if (mode === "hidden" || mode === "mouse") Motion.menuOut();
   else if (mode === "menu") Motion.menuIn();
+  syncMediaTimer();
 });
 listen("media", (m) => setMedia(m));
 listen("goto", ({ tab }) => showTab(tab));
@@ -194,7 +195,7 @@ listen("shown", () => {
 // Mouse and touch still work, for anyone who reaches for them.
 document.addEventListener("click", (e) => {
   const n = e.target.closest(".f");
-  if (n) { setFocus(n); activate(n); }
+  if (n) { setFocus(n); activate(n).catch((e) => console.error("activate", e)); }
   const p = e.target.closest(".place");
   if (p) showTab(p.dataset.tab);
 });

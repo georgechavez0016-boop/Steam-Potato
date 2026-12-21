@@ -13,7 +13,7 @@ function renderVolume() {
   const vi = $("#dock-volume [data-icon]") || $("#dock-volume .circle > span:last-child");
   if (vi) vi.replaceChildren(icon(v.muted ? "muted" : "volume"));
 }
-async function refreshVolume() { ui.volume = await invoke("get_volume"); renderVolume(); }
+async function refreshVolume() { const v = await invoke("get_volume"); if (v) { ui.volume = v; renderVolume(); } }
 function shortOutput(name) {
   const m = name.match(/\(([^()]+)\)\s*$/);
   return m ? m[1].replace(/^\d+-\s*/, "").trim() : name;
@@ -36,14 +36,15 @@ function renderBt() {
   box.replaceChildren(...(btFound.length ? btFound.map((d) =>
     el("button", { class: "dev-row f", "data-act": "bt-pair", "data-id": d.id },
       el("div", {}, d.name, el("small", {}, d.controller ? "Controller · ready to pair" : "Ready to pair")),
-      el("span", { class: "state" }, "A Pair"))) :
+      el("span", { class: "state" }, el("b", { "data-btn": "a" }, "A"), " Pair"))) :
     [el("div", { class: "empty-note" }, "Nothing in pairing mode yet. Follow the steps on the right.")]));
+  applyGlyphs(box);
   if (ui.layer === "pair") ensureFocus();
 }
 
 async function toggleMute() {
-  ui.volume = await invoke("set_mute", { muted: !(ui.volume && ui.volume.muted) });
-  renderVolume();
+  const v = await invoke("set_mute", { muted: !(ui.volume && ui.volume.muted) });
+  if (v) { ui.volume = v; renderVolume(); }
 }
 function nudgeVolume(step) {
   const lvl = Math.max(0, Math.min(100, ((ui.volume && ui.volume.level) || 0) + step));
@@ -60,7 +61,9 @@ function openPairing() {
 async function pairDevice(n) {
   $("#bt-status").textContent = "Pairing…";
   const res = await invoke("bt_pair", { id: n.dataset.id });
-  $("#bt-status").textContent = res === "paired" ? "Paired. Searching for more…" : `Didn't pair (${res}). Try again.`;
+  $("#bt-status").textContent = res === "paired"
+    ? "Paired. Searching for more…"
+    : res ? `Didn't pair (${res}). Try again.` : "Didn't pair. Try again.";
 }
 // "Can my controller wake this PC?" on the pairing sheet.
 async function wakeCheck() {

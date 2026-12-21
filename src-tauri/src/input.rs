@@ -5,6 +5,8 @@
 //! trackpads), watches for the menu combo, and turns presses into either menu
 //! navigation events, mouse movement, or key presses, depending on the mode.
 
+use crate::input_nav::{button_index, direction, on_button, on_named, play_haptic, stick, take_haptic, NAMES};
+pub use crate::input_nav::{haptic, remote_press};
 use crate::state::{self, Mode};
 use crate::win::inject;
 use serde::Serialize;
@@ -14,32 +16,11 @@ use std::time::{Duration, Instant};
 
 use sdl3_sys::events::*;
 use sdl3_sys::gamepad::*;
+use sdl3_sys::hidapi::*;
 use sdl3_sys::hints::*;
 use sdl3_sys::init::*;
 use sdl3_sys::joystick::*;
-use sdl3_sys::hidapi::*;
 use sdl3_sys::power::*;
-use std::sync::atomic::{AtomicU8, Ordering};
-
-/// A haptic click waiting to be played: 0 none, 1 tick, 2 click.
-static HAPTIC: AtomicU8 = AtomicU8::new(0);
-
-/// Ask for a small click on Steam Controllers (played on the controller thread).
-pub fn haptic(strong: bool) {
-    if state::config().haptics {
-        HAPTIC.store(if strong { 2 } else { 1 }, Ordering::Relaxed);
-    }
-}
-
-/// Buttons by SDL's positional numbering (south = bottom face button).
-const NAMES: [&str; 22] = [
-    "a", "b", "x", "y", "back", "guide", "start", "ls", "rs", "lb", "rb", "up", "down", "left",
-    "right", "misc1", "paddle1", "paddle2", "paddle3", "paddle4", "padclick", "misc2",
-];
-
-fn button_index(name: &str) -> Option<usize> {
-    NAMES.iter().position(|n| *n == name)
-}
 
 #[derive(Clone, Debug, Serialize, PartialEq)]
 pub struct PadInfo {
@@ -65,15 +46,6 @@ struct Pad {
     low_warned: bool,
     /// Raw HID handle for haptic commands (2026 Steam Controller only).
     hid: *mut SDL_hid_device,
-}
-
-/// Play a click through Valve's haptic command report (0x82: side, kind, gain).
-/// Side 2 = both pads; kind 1 = tick, 2 = click.
-unsafe fn play_haptic(p: &Pad, kind: u8, gain: i8) {
-    if !p.hid.is_null() {
-        let buf = [0x82u8, 2, kind, gain as u8];
-        SDL_hid_write(p.hid, buf.as_ptr(), buf.len());
-    }
 }
 
 #[derive(Default)]
@@ -298,7 +270,7 @@ impl Ctl {
         p.down_at[b] = if down { Some(Instant::now()) } else { None };
         let in_combo = pass.combo.contains(&b);
         if !(in_combo && (self.combo_fired || pass.mode == Mode::Hidden)) {
-            on_button(pass.mode, b, down, held_ms, in_combo, &pass.combo, p);
+            on_button(pass.mode, b, down, held_ms, in_combo, &pass.combo, &p.info.kind, &p.down);
         }
     }
 
@@ -307,7 +279,7 @@ impl Ctl {
         if a < 6 {
             p.axes[a] = value;
         }
-        if a >= 4 {
+        if (4..6).contains(&a) {
             let t = a - 4;
             let pressed = value > 16000;
             if pressed != p.triggers[t] {
@@ -369,7 +341,7 @@ impl Ctl {
             self.repeat = Repeat::default();
             return;
         }
-        let dir = self.pads.values().find_map(direction);
+        let dir = self.pads.values().find_map(|p| direction(&p.down, &p.axes));
         match (dir, self.repeat.dir) {
             (Some(d), Some(prev)) if d == prev => {
                 if self.repeat.next.map_or(false, |t| Instant::now() >= t) {
@@ -410,12 +382,12 @@ impl Ctl {
         let speed = pass.cfg.mouse_speed;
         for p in self.pads.values() {
             // Left stick moves the pointer.
-            if let Some((x, y, scale)) = stick(p, 0, 1) {
+            if let Some((x, y, scale)) = stick(&p.axes, 0, 1) {
                 self.move_acc.0 += x * scale * speed;
                 self.move_acc.1 += y * scale * speed;
             }
             // Right stick scrolls, when pushed mostly up or down.
-            if let Some((x, y, scale)) = stick(p, 2, 3) {
+            if let Some((x, y, scale)) = stick(&p.axes, 2, 3) {
                 if y.abs() > x.abs() {
                     self.scroll_acc -= y * scale * 9.0;
                 } else {
@@ -467,176 +439,11 @@ impl Ctl {
 
     /// 7. Haptic clicks requested since the last pass.
     unsafe fn haptics(&self, pass: &Pass) {
-        let h = HAPTIC.swap(0, Ordering::Relaxed);
+        let h = take_haptic();
         if h != 0 {
             for p in self.pads.values() {
-                play_haptic(p, h, pass.cfg.haptic_gain);
+                play_haptic(p.hid, h, pass.cfg.haptic_gain);
             }
         }
-    }
-}
-
-/// The direction a pad's d-pad or left stick points, if any.
-fn direction(p: &Pad) -> Option<&'static str> {
-    let lx = p.axes[0] as f32 / 32767.0;
-    let ly = p.axes[1] as f32 / 32767.0;
-    if p.down[11] || ly < -0.6 {
-        Some("up")
-    } else if p.down[12] || ly > 0.6 {
-        Some("down")
-    } else if p.down[13] || lx < -0.6 {
-        Some("left")
-    } else if p.down[14] || lx > 0.6 {
-        Some("right")
-    } else {
-        None
-    }
-}
-
-/// A stick's position past the dead zone: (x, y, curve scale), or None inside it.
-fn stick(p: &Pad, ax: usize, ay: usize) -> Option<(f32, f32, f32)> {
-    let x = p.axes[ax] as f32 / 32767.0;
-    let y = p.axes[ay] as f32 / 32767.0;
-    let mag = (x * x + y * y).sqrt();
-    (mag > 0.18).then(|| (x, y, ((mag - 0.18) / 0.82).powi(2) / mag))
-}
-
-/// A button went down or up on a pad.
-unsafe fn on_button(mode: Mode, b: usize, down: bool, held_ms: u64, in_combo: bool, combo: &[usize], p: &Pad) {
-    let name = NAMES.get(b).copied().unwrap_or("other");
-    // Pressing a trackpad down always gets a click under the thumb, in every mode but Hidden.
-    if down && mode != Mode::Hidden && matches!(name, "padclick" | "misc2") && p.info.kind == "steam" {
-        haptic(true);
-    }
-    match mode {
-        Mode::Hidden => {}
-        Mode::Mouse | Mode::Pointer => {
-            let desktop = mode == Mode::Mouse;
-            match name {
-                "a" | "padclick" | "misc2" => inject::mouse_button(true, down),
-                // Same buttons in both cursor modes: X right-clicks, B leaves.
-                "x" => inject::mouse_button(false, down),
-                "b" if desktop && down => crate::actions::show_menu(),
-                "y" if desktop && down => crate::actions::open_keyboard(),
-                _ if !desktop => forward(mode, name, down, held_ms, in_combo, combo, p),
-                _ => {}
-            }
-        }
-        _ => forward(mode, name, down, held_ms, in_combo, combo, p),
-    }
-}
-
-/// Send a press to the menu, the keyboard, or the media player as keys.
-fn forward(mode: Mode, name: &'static str, down: bool, held_ms: u64, in_combo: bool, combo: &[usize], p: &Pad) {
-    // Directions come from the repeat logic instead; grip and stick touch sensors are ignored.
-    if matches!(name, "up" | "down" | "left" | "right" | "other") {
-        return;
-    }
-    // A combo button fires on release, and only if the combo didn't happen.
-    // Start also acts on a short tap's release when it isn't in the combo:
-    // holding it is Steam's Desktop Layout long-press.
-    if name == "start" && !in_combo {
-        if !down && held_ms < 400 {
-            on_named(mode, name, true);
-        }
-        return;
-    }
-    if in_combo {
-        let others_down = combo.iter().any(|&c| p.down[c]);
-        if !down && !others_down && held_ms < 400 {
-            on_named(mode, name, true);
-        }
-        return;
-    }
-    if down {
-        on_named(mode, name, true);
-    } else {
-        match mode {
-            Mode::Keyboard => state::emit_to("osk", "pad-up", serde_json::json!({ "b": name, "ms": held_ms })),
-            Mode::Media => {}
-            _ => state::emit_main("pad-up", serde_json::json!({ "b": name, "ms": held_ms })),
-        }
-    }
-}
-
-fn on_named(mode: Mode, name: &'static str, _down: bool) {
-    match mode {
-        Mode::Menu | Mode::Pointer => {
-            match name {
-                "up" | "down" | "left" | "right" | "lb" | "rb" => haptic(false),
-                "a" => haptic(true),
-                _ => {}
-            }
-            state::emit_main("pad", serde_json::json!({ "b": name }))
-        }
-        Mode::Keyboard => {
-            if name == "y" {
-                crate::actions::close_keyboard();
-            } else {
-                state::emit_to("osk", "pad", serde_json::json!({ "b": name }));
-            }
-        }
-        Mode::Media => media_key(name),
-        _ => {}
-    }
-}
-
-/// In the media player, buttons become the keys a player understands.
-fn media_key(name: &str) {
-    let vk = match name {
-        "back" => return crate::actions::close_media(),
-        "up" => inject::VK_UP,
-        "down" => inject::VK_DOWN,
-        "left" => inject::VK_LEFT,
-        "right" => inject::VK_RIGHT,
-        "a" => inject::VK_RETURN,
-        "b" => inject::VK_ESCAPE,
-        "x" => inject::VK_SPACE,
-        "lb" => inject::VK_MEDIA_PREV,
-        "rb" => inject::VK_MEDIA_NEXT,
-        _ => return,
-    };
-    inject::key(vk);
-}
-
-/// A button pressed on the phone remote's Remote tab: acts as if a controller
-/// pressed it. "menu" opens or hides the menu, like the combo. With the menu
-/// hidden, directions, A and B become arrow keys, Enter and Esc for the app in front.
-pub fn remote_press(name: &str) {
-    const KNOWN: [&str; 9] = ["up", "down", "left", "right", "a", "b", "x", "y", "start"];
-    if name == "menu" {
-        crate::actions::toggle_menu();
-        return;
-    }
-    let Some(name) = KNOWN.iter().copied().find(|k| *k == name) else { return };
-    let mode = state::mode();
-    match mode {
-        Mode::Hidden => {
-            let vk = match name {
-                "up" => inject::VK_UP,
-                "down" => inject::VK_DOWN,
-                "left" => inject::VK_LEFT,
-                "right" => inject::VK_RIGHT,
-                "a" => inject::VK_RETURN,
-                "b" => inject::VK_ESCAPE,
-                "x" => inject::VK_SPACE,
-                _ => return,
-            };
-            inject::key(vk);
-        }
-        Mode::Mouse => match name {
-            "a" => {
-                inject::mouse_button(true, true);
-                inject::mouse_button(true, false);
-            }
-            "x" => {
-                inject::mouse_button(false, true);
-                inject::mouse_button(false, false);
-            }
-            "b" => crate::actions::show_menu(),
-            "y" => crate::actions::open_keyboard(),
-            _ => {}
-        },
-        _ => on_named(mode, name, true),
     }
 }

@@ -140,7 +140,12 @@ pub fn update_config(f: impl FnOnce(&mut Config)) {
     if let Some(c) = CONFIG.get() {
         let mut cfg = c.write().unwrap();
         f(&mut cfg);
-        let _ = config::save(&cfg);
+        if config::load_error().is_some() {
+            return;
+        }
+        if let Err(e) = config::save(&cfg) {
+            crate::log::line(&format!("config.json: couldn't save: {e}"));
+        }
     }
 }
 

@@ -91,7 +91,7 @@ function press(kind, label) {
   else if (kind === ".com") { send("osk_type", { text: ".com" }); add(".com"); }
   else if (kind === "space") { send("osk_key", { name: kind }); add(" "); }
   else if (kind === "enter") enter();
-  else if (kind === "newline") { send("osk_key", { name: "newline" }); add(" ⏎ "); }
+  else if (kind === "newline") { send("osk_key", { name: "newline" }); text += " ⏎ "; typed += 1; showText(); }
   else if (kind === "backspace") backspace();
   else send("osk_key", { name: kind });
 }
@@ -99,13 +99,14 @@ function backspace() {
   if (typed <= 0) return close();
   send("osk_key", { name: "backspace" });
   typed--;
-  text = text.slice(0, -1);
+  text = text.endsWith(" ⏎ ") ? text.slice(0, -3) : text.slice(0, -1);
   showText();
 }
 // Enter sends the line in most apps, so the preview starts fresh.
 function enter() {
   send("osk_key", { name: "enter" });
   text = "";
+  typed = 0;
   showText();
 }
 function moveFocus(dx, dy) {

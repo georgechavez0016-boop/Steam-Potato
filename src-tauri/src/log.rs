@@ -2,9 +2,13 @@
 //! testers to send back. Starts over once it passes 1 MB.
 
 use std::io::Write;
+use std::sync::Mutex;
+
+static LOG_LOCK: Mutex<()> = Mutex::new(());
 
 pub fn line(msg: &str) {
     let Some(local) = std::env::var_os("LOCALAPPDATA") else { return };
+    let _guard = LOG_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let dir = std::path::PathBuf::from(local).join("SteamedPotato");
     let _ = std::fs::create_dir_all(&dir);
     let path = dir.join("steamed-potato.log");

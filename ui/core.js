@@ -160,6 +160,7 @@ function showTab(tab, dir) {
   if (tab === "discord") placeDiscord(); else { invoke("discord_hide"); setPointer(false); }
   if (tab === "watch") loadServices();
   if (changed) Motion.tab($("#" + tab), dir);
+  if (typeof syncMediaTimer === "function") syncMediaTimer();
   ui.focus = null;
   ui.snapRing = true;
   ensureFocus();
@@ -185,6 +186,8 @@ function openLayer(id, anchor) {
   ui.focus = null;
   ensureFocus();
 }
+const layerCleanups = {};
+function onLayerClose(id, fn) { layerCleanups[id] = fn; }
 function closeLayer() {
   if (!ui.layer) return;
   const id = ui.layer;
@@ -193,6 +196,7 @@ function closeLayer() {
   ui.layer = null;
   if (id === "pair") invoke("bt_scan", { on: false });
   if (id === "phone-pair") invoke("phone_pairing", { open: false });
+  if (layerCleanups[id]) layerCleanups[id]();
   ui.focus = null;
   ensureFocus();
   if (ui.tab === "discord") placeDiscord();

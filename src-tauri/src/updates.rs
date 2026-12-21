@@ -116,18 +116,26 @@ pub fn later() {
     PENDING.lock().unwrap().take();
 }
 
+struct BusyGuard;
+impl Drop for BusyGuard {
+    fn drop(&mut self) {
+        *BUSY.lock().unwrap() = false;
+    }
+}
+
 /// Download, check the signature and run the setup. Sends "update-progress"
 /// events with the percent done. On success the app exits here and the setup
 /// starts the new version, so this only returns on failure.
 pub async fn install() -> Result<(), String> {
     let Some(u) = PENDING.lock().unwrap().clone() else { return Err("No update to install".into()) };
-    {
+    let _busy = {
         let mut busy = BUSY.lock().unwrap();
         if *busy {
             return Err("Already updating".into());
         }
         *busy = true;
-    }
+        BusyGuard
+    };
     crate::log::line(&format!("update: downloading {}", u.version));
     let mut done: u64 = 0;
     let mut last_pct = u64::MAX;
@@ -149,17 +157,15 @@ pub async fn install() -> Result<(), String> {
     let bytes = match bytes {
         Ok(b) => b,
         Err(e) => {
-            *BUSY.lock().unwrap() = false;
             crate::log::line(&format!("update: download failed: {e}"));
             return Err(friendly(&e.to_string()));
         }
     };
     crate::log::line(&format!("update: installing {}; the app restarts", u.version));
     // Give the page a moment to show "Installing", then hand over to the setup.
-    std::thread::sleep(Duration::from_millis(600));
+    let _ = tauri::async_runtime::spawn_blocking(|| std::thread::sleep(Duration::from_millis(600))).await;
     let res = u.install(bytes);
     // Only reached if the setup couldn't start.
-    *BUSY.lock().unwrap() = false;
     res.map_err(|e| {
         crate::log::line(&format!("update: install failed: {e}"));
         friendly(&e.to_string())

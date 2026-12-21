@@ -177,11 +177,35 @@ pub fn service_tiles(services: &[Service]) -> Vec<Tile> {
         .collect()
 }
 
+fn is_http_url(url: &str) -> bool {
+    url.starts_with("https://") || url.starts_with("http://")
+}
+
+fn msedge_path() -> std::path::PathBuf {
+    for var in ["ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA"] {
+        if let Ok(base) = std::env::var(var) {
+            let p = std::path::Path::new(&base).join("Microsoft").join("Edge").join("Application").join("msedge.exe");
+            if p.exists() {
+                return p;
+            }
+        }
+    }
+    std::path::PathBuf::from("msedge")
+}
+
 /// Open a streaming service: its own app if installed, otherwise a
 /// full-screen Edge app window (Edge plays protected video reliably).
 pub fn open_service(s: &Service) -> bool {
     if let Some(id) = find_app(&s.app) {
         return shell_open(&format!("shell:AppsFolder\\{id}"), "");
     }
-    shell_open("msedge", &format!("--app={} --start-fullscreen", s.url)) || shell_open(&s.url, "")
+    if !is_http_url(&s.url) {
+        return false;
+    }
+    let launched = std::process::Command::new(msedge_path())
+        .arg(format!("--app={}", s.url))
+        .arg("--start-fullscreen")
+        .spawn()
+        .is_ok();
+    launched || shell_open(&s.url, "")
 }

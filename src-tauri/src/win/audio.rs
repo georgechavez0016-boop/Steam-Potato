@@ -23,14 +23,24 @@ pub struct Volume {
     pub muted: bool,
 }
 
-fn com() {
-    unsafe {
-        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+struct ComGuard(bool);
+
+impl ComGuard {
+    fn init() -> Self {
+        let hr = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
+        Self(hr.is_ok())
+    }
+}
+
+impl Drop for ComGuard {
+    fn drop(&mut self) {
+        if self.0 {
+            unsafe { CoUninitialize() };
+        }
     }
 }
 
 unsafe fn enumerator() -> windows::core::Result<IMMDeviceEnumerator> {
-    com();
     CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)
 }
 
@@ -39,7 +49,19 @@ unsafe fn endpoint_volume() -> windows::core::Result<IAudioEndpointVolume> {
     dev.Activate(CLSCTX_ALL, None)
 }
 
+unsafe fn device_id(dev: &IMMDevice) -> windows::core::Result<String> {
+    struct CoStr(windows::core::PWSTR);
+    impl Drop for CoStr {
+        fn drop(&mut self) {
+            unsafe { CoTaskMemFree(Some(self.0 .0 as *const _)) };
+        }
+    }
+    let p = CoStr(dev.GetId()?);
+    Ok(p.0.to_string().unwrap_or_default())
+}
+
 pub fn get_volume() -> Option<Volume> {
+    let _com = ComGuard::init();
     unsafe {
         let v = endpoint_volume().ok()?;
         let level = v.GetMasterVolumeLevelScalar().ok()?;
@@ -49,17 +71,23 @@ pub fn get_volume() -> Option<Volume> {
 }
 
 pub fn set_volume(level: u32) -> Option<Volume> {
-    unsafe {
-        let v = endpoint_volume().ok()?;
-        let _ = v.SetMasterVolumeLevelScalar(level.min(100) as f32 / 100.0, std::ptr::null());
+    {
+        let _com = ComGuard::init();
+        unsafe {
+            let v = endpoint_volume().ok()?;
+            let _ = v.SetMasterVolumeLevelScalar(level.min(100) as f32 / 100.0, std::ptr::null());
+        }
     }
     get_volume()
 }
 
 pub fn set_mute(muted: bool) -> Option<Volume> {
-    unsafe {
-        let v = endpoint_volume().ok()?;
-        let _ = v.SetMute(muted, std::ptr::null());
+    {
+        let _com = ComGuard::init();
+        unsafe {
+            let v = endpoint_volume().ok()?;
+            let _ = v.SetMute(muted, std::ptr::null());
+        }
     }
     get_volume()
 }
@@ -70,13 +98,14 @@ pub fn outputs() -> Vec<Output> {
 }
 
 unsafe fn list() -> windows::core::Result<Vec<Output>> {
+    let _com = ComGuard::init();
     let en = enumerator()?;
-    let default_id = en.GetDefaultAudioEndpoint(eRender, eConsole).and_then(|d| d.GetId()).map(|p| p.to_string().unwrap_or_default()).unwrap_or_default();
+    let default_id = en.GetDefaultAudioEndpoint(eRender, eConsole).and_then(|d| device_id(&d)).unwrap_or_default();
     let coll = en.EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE)?;
     let mut out = Vec::new();
     for i in 0..coll.GetCount()? {
         let dev = coll.Item(i)?;
-        let id = dev.GetId()?.to_string().unwrap_or_default();
+        let id = device_id(&dev)?;
         let store = dev.OpenPropertyStore(STGM_READ)?;
         let name = store.GetValue(&PKEY_Device_FriendlyName).map(|v| v.to_string()).unwrap_or_default();
         out.push(Output { default: id == default_id, id, name });
@@ -108,8 +137,8 @@ const CLSID_POLICY_CONFIG: GUID = GUID::from_u128(0x870af99c_171d_4f9e_af0d_e63d
 
 /// Make a device the default for games, apps and calls.
 pub fn set_output(id: &str) -> bool {
+    let _com = ComGuard::init();
     unsafe {
-        com();
         let Ok(pc) = CoCreateInstance::<_, IPolicyConfig>(&CLSID_POLICY_CONFIG, None, CLSCTX_ALL) else { return false };
         let w = windows::core::HSTRING::from(id);
         let mut ok = true;

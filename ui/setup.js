@@ -126,7 +126,7 @@ const SETUP_BODY = {
     const art = el("div", { class: "sp-art sp-tiles" });
     const grid = el("div", { class: "sp-grid", id: "sp-grid" },
       ...(setupSuggest.length ? setupSuggest.map(suggestTile) : [el("div", { class: "empty-note" }, "Pin an app on Home adds more any time.")]));
-    art.append(grid, el("div", { class: "sp-cap" }, setupSuggest.length ? "Found on this PC · A to add or remove" : ""));
+    art.append(grid, el("div", { class: "sp-cap" }, ...(setupSuggest.length ? ["Found on this PC · ", el("b", { "data-btn": "a" }, "A"), " to add or remove"] : [])));
     const pinned = $$('#pins [data-act="pin"] .tile-name').map((n) => n.textContent);
     const sw = el("button", { class: "srow f", "data-act": "setup-autostart" },
       el("div", {}, "Start with Windows", el("small", {}, "Opens this menu when you sign in")),

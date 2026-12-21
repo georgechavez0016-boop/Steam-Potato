@@ -47,16 +47,28 @@ pub fn cached(origin: &str) -> Option<String> {
     None
 }
 
-/// Fetch the site's logo in the background, once per run; `done` is called
-/// after a logo is saved.
+struct InFlightGuard(String);
+
+impl Drop for InFlightGuard {
+    fn drop(&mut self) {
+        if let Ok(mut g) = IN_FLIGHT.lock() {
+            if let Some(set) = g.as_mut() {
+                set.remove(&self.0);
+            }
+        }
+    }
+}
+
+/// Fetch the site's logo in the background; `done` is called after a logo is saved.
 pub fn fetch_later(origin: String, done: impl FnOnce() + Send + 'static) {
     {
-        let mut g = IN_FLIGHT.lock().unwrap();
+        let Ok(mut g) = IN_FLIGHT.lock() else { return };
         if !g.get_or_insert_with(HashSet::new).insert(origin.clone()) {
             return;
         }
     }
     std::thread::spawn(move || {
+        let _guard = InFlightGuard(origin.clone());
         if let Some((ext, bytes)) = fetch(&origin) {
             let dir = cache_dir();
             let _ = std::fs::create_dir_all(&dir);
@@ -276,6 +288,32 @@ fn absolute(href: &str, origin: &str) -> Option<String> {
     Some(u)
 }
 
+fn has_event_handler(lower: &str) -> bool {
+    let bytes = lower.as_bytes();
+    let mut i = 0;
+    while i + 3 < bytes.len() {
+        if bytes[i] == b'o'
+            && bytes[i + 1] == b'n'
+            && (i == 0 || bytes[i - 1].is_ascii_whitespace() || bytes[i - 1] == b'/')
+        {
+            let mut j = i + 2;
+            while j < bytes.len() && (bytes[j].is_ascii_alphanumeric() || bytes[j] == b'_') {
+                j += 1;
+            }
+            if j > i + 2 {
+                while j < bytes.len() && bytes[j].is_ascii_whitespace() {
+                    j += 1;
+                }
+                if j < bytes.len() && bytes[j] == b'=' {
+                    return true;
+                }
+            }
+        }
+        i += 1;
+    }
+    false
+}
+
 fn sniff(b: &[u8]) -> Option<&'static str> {
     if b.len() < 16 {
         return None;
@@ -292,7 +330,11 @@ fn sniff(b: &[u8]) -> Option<&'static str> {
         Some("webp")
     } else {
         let head = String::from_utf8_lossy(&b[..b.len().min(512)]).to_ascii_lowercase();
-        (head.contains("<svg") && !head.contains("<script")).then_some("svg")
+        if !head.contains("<svg") {
+            return None;
+        }
+        let full = String::from_utf8_lossy(b).to_ascii_lowercase();
+        (!full.contains("<script") && !has_event_handler(&full)).then_some("svg")
     }
 }
 

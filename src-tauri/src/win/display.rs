@@ -9,7 +9,7 @@ use windows::Win32::Graphics::Gdi::DISPLAYCONFIG_PATH_ACTIVE;
 
 #[derive(Clone, Debug, Serialize)]
 pub struct Screen {
-    /// `adapterLow-adapterHigh-targetId`
+    /// `adapterLow:adapterHigh:targetId`
     pub id: String,
     pub name: String,
     pub width: u32,
@@ -71,7 +71,7 @@ pub fn revert(s: &Snapshot) -> bool {
 }
 
 fn id_of(adapter: LUID, target: u32) -> String {
-    format!("{}-{}-{}", adapter.LowPart, adapter.HighPart, target)
+    format!("{}:{}:{}", adapter.LowPart, adapter.HighPart, target)
 }
 
 fn target_name(adapter: LUID, target: u32) -> (String, DISPLAYCONFIG_VIDEO_OUTPUT_TECHNOLOGY) {
@@ -178,7 +178,7 @@ pub fn set_hdr(id: &str, on: bool) -> bool {
 }
 
 fn parse_id(id: &str) -> (LUID, u32) {
-    let mut it = id.split('-');
+    let mut it = id.split(':');
     let low = it.next().and_then(|x| x.parse().ok()).unwrap_or(0);
     let high = it.next().and_then(|x| x.parse().ok()).unwrap_or(0);
     let t = it.next().and_then(|x| x.parse().ok()).unwrap_or(0);
@@ -315,8 +315,10 @@ pub fn only(id: &str) -> bool {
         let mut modes = Vec::new();
         if let Some(m) = s.modes.get(src) {
             let mut m = *m;
-            m.Anonymous.sourceMode.position.x = 0;
-            m.Anonymous.sourceMode.position.y = 0;
+            if m.infoType == DISPLAYCONFIG_MODE_INFO_TYPE_SOURCE {
+                m.Anonymous.sourceMode.position.x = 0;
+                m.Anonymous.sourceMode.position.y = 0;
+            }
             modes.push(m);
             p.sourceInfo.Anonymous.modeInfoIdx = 0;
         }

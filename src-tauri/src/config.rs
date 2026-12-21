@@ -215,10 +215,32 @@ fn add_new_services(cfg: &mut Config) -> bool {
     changed
 }
 
+static TMP_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// Write `data` to a sibling temp file and rename it into place, so a crash
+/// mid-write never leaves a half-written file behind.
+pub(crate) fn write_atomic(path: &std::path::Path, data: &[u8]) -> std::io::Result<()> {
+    let parent = path.parent().ok_or_else(|| std::io::Error::other("no parent directory"))?;
+    std::fs::create_dir_all(parent)?;
+    let seq = TMP_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("file");
+    let tmp = parent.join(format!(".{name}.{}.{seq}.tmp", std::process::id()));
+    std::fs::write(&tmp, data)?;
+    if let Err(e) = std::fs::rename(&tmp, path) {
+        let _ = std::fs::remove_file(&tmp);
+        return Err(e);
+    }
+    Ok(())
+}
+
 pub fn save(cfg: &Config) -> std::io::Result<()> {
-    std::fs::create_dir_all(dir())?;
-    let text = serde_json::to_string_pretty(cfg).unwrap_or_default();
-    std::fs::write(path(), text)
+    if load_error().is_some() {
+        crate::log::line("config.json: refusing to overwrite file with a load error");
+        return Err(std::io::Error::other("config.json has a load error; refusing to overwrite"));
+    }
+    let text = serde_json::to_string_pretty(cfg)
+        .map_err(|e| std::io::Error::other(format!("serialize config.json: {e}")))?;
+    write_atomic(&path(), text.as_bytes())
 }
 
 /// serde's message without the trailing "at line X column Y" we show already.

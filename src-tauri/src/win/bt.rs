@@ -3,6 +3,7 @@
 
 use serde::Serialize;
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use windows::core::HSTRING;
 use windows::Devices::Enumeration::*;
@@ -17,8 +18,16 @@ pub struct BtDevice {
     pub controller: bool,
 }
 
-static WATCHER: Mutex<Option<DeviceWatcher>> = Mutex::new(None);
+struct ActiveWatcher {
+    watcher: DeviceWatcher,
+    added: i64,
+    removed: i64,
+    updated: i64,
+}
+
+static WATCHER: Mutex<Option<ActiveWatcher>> = Mutex::new(None);
 static FOUND: Mutex<Option<HashMap<String, BtDevice>>> = Mutex::new(None);
+static SCANNING: AtomicBool = AtomicBool::new(false);
 
 // Classic Bluetooth and Bluetooth LE protocol ids, unpaired devices only.
 const AQS: &str = "(System.Devices.Aep.ProtocolId:=\"{e0cbf06c-cd8b-4647-bb8a-263b43f0f974}\" OR System.Devices.Aep.ProtocolId:=\"{bb7bb05e-5972-42b5-94fc-76eaa7084d49}\") AND System.Devices.Aep.IsPaired:=System.StructuredQueryType.Boolean#False";
@@ -29,7 +38,9 @@ fn looks_like_controller(name: &str) -> bool {
 }
 
 fn publish() {
-    let mut list: Vec<BtDevice> = FOUND.lock().unwrap().as_ref().map(|m| m.values().cloned().collect()).unwrap_or_default();
+    let Ok(guard) = FOUND.lock() else { return };
+    let mut list: Vec<BtDevice> = guard.as_ref().map(|m| m.values().cloned().collect()).unwrap_or_default();
+    drop(guard);
     // Controllers first, then by name.
     list.sort_by(|a, b| b.controller.cmp(&a.controller).then(a.name.cmp(&b.name)));
     crate::state::emit_main("bt-devices", serde_json::to_value(list).unwrap_or_default());
@@ -38,42 +49,69 @@ fn publish() {
 /// Start listening for devices. Results arrive as `bt-devices` events.
 pub fn start_scan() -> windows::core::Result<()> {
     stop_scan();
-    *FOUND.lock().unwrap() = Some(HashMap::new());
+    if let Ok(mut found) = FOUND.lock() {
+        *found = Some(HashMap::new());
+    }
+    SCANNING.store(true, Ordering::SeqCst);
     let w = DeviceInformation::CreateWatcherWithKindAqsFilterAndAdditionalProperties(
         &HSTRING::from(AQS),
         None::<&IIterable<HSTRING>>,
         DeviceInformationKind::AssociationEndpoint,
     )?;
-    w.Added(&TypedEventHandler::<DeviceWatcher, DeviceInformation>::new(|_, info| {
+    let added = w.Added(&TypedEventHandler::<DeviceWatcher, DeviceInformation>::new(|_, info| {
+        if !SCANNING.load(Ordering::SeqCst) {
+            return Ok(());
+        }
         if let Some(info) = info.as_ref() {
             let name = info.Name()?.to_string();
             if !name.trim().is_empty() {
                 let id = info.Id()?.to_string();
                 let dev = BtDevice { controller: looks_like_controller(&name), id: id.clone(), name };
-                FOUND.lock().unwrap().get_or_insert_with(HashMap::new).insert(id, dev);
+                if let Ok(mut found) = FOUND.lock() {
+                    found.get_or_insert_with(HashMap::new).insert(id, dev);
+                }
                 publish();
             }
         }
         Ok(())
     }))?;
-    w.Removed(&TypedEventHandler::<DeviceWatcher, DeviceInformationUpdate>::new(|_, up| {
+    let removed = w.Removed(&TypedEventHandler::<DeviceWatcher, DeviceInformationUpdate>::new(|_, up| {
+        if !SCANNING.load(Ordering::SeqCst) {
+            return Ok(());
+        }
         if let Some(up) = up.as_ref() {
             let id = up.Id()?.to_string();
-            FOUND.lock().unwrap().get_or_insert_with(HashMap::new).remove(&id);
+            if let Ok(mut found) = FOUND.lock() {
+                found.get_or_insert_with(HashMap::new).remove(&id);
+            }
             publish();
         }
         Ok(())
     }))?;
     // Updated must have a handler or the watcher never reports Added.
-    w.Updated(&TypedEventHandler::<DeviceWatcher, DeviceInformationUpdate>::new(|_, _| Ok(())))?;
-    w.Start()?;
-    *WATCHER.lock().unwrap() = Some(w);
+    let updated = w.Updated(&TypedEventHandler::<DeviceWatcher, DeviceInformationUpdate>::new(|_, _| Ok(())))?;
+    if let Err(e) = w.Start() {
+        SCANNING.store(false, Ordering::SeqCst);
+        let _ = w.RemoveAdded(added);
+        let _ = w.RemoveRemoved(removed);
+        let _ = w.RemoveUpdated(updated);
+        return Err(e);
+    }
+    if let Ok(mut guard) = WATCHER.lock() {
+        *guard = Some(ActiveWatcher { watcher: w, added, removed, updated });
+    }
     Ok(())
 }
 
 pub fn stop_scan() {
-    if let Some(w) = WATCHER.lock().unwrap().take() {
-        let _ = w.Stop();
+    SCANNING.store(false, Ordering::SeqCst);
+    if let Ok(mut guard) = WATCHER.lock() {
+        if let Some(active) = guard.take() {
+            let _ = active.watcher.RemoveAdded(active.added);
+            let _ = active.watcher.RemoveRemoved(active.removed);
+            let _ = active.watcher.RemoveUpdated(active.updated);
+            let _ = active.watcher.Stop();
+        }
     }
 }
 
@@ -100,7 +138,9 @@ fn pair_inner(id: &str) -> windows::core::Result<String> {
     let _ = custom.RemovePairingRequested(token);
     let status = result.Status()?;
     Ok(if status == DevicePairingResultStatus::Paired || status == DevicePairingResultStatus::AlreadyPaired {
-        FOUND.lock().unwrap().get_or_insert_with(HashMap::new).remove(id);
+        if let Ok(mut found) = FOUND.lock() {
+            found.get_or_insert_with(HashMap::new).remove(id);
+        }
         publish();
         "paired".into()
     } else {

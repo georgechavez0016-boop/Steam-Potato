@@ -37,6 +37,7 @@ function dispCountdown(on) {
   };
   tick(); dispTimer = setInterval(tick, 200);
 }
+onLayerClose("disp-confirm", () => dispCountdown(false));
 async function changeDisplay(kind, id, name) {
   note("Changing the display…");
   const ok = await invoke("display_change", { kind, id });

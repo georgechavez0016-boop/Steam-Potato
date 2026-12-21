@@ -63,13 +63,19 @@ function renderLive() {
   // No game or app running: music from another app gets the card (George's pick, #42).
   if (!np && ui.media) return renderMedia(box);
   clearInterval(mediaTimer);
+  mediaTimer = 0;
+  const wasInLive = ui.focus && box.contains(ui.focus);
+  const wasAct = wasInLive ? ui.focus.dataset.act : null;
+  const shouldFocus = ui.tab === "home" && !ui.layer && (wasInLive || !ui.focus || !ui.focus.isConnected);
   if (!np) {
     box.className = "live idle";
     box.replaceChildren("Nothing running yet. Pick something below.");
+    if (shouldFocus) { ui.focus = null; ensureFocus(); }
     return;
   }
   box.className = "live";
-  const art = el("div", { class: "live-art", style: `background:${np.tint || "#263042"}` });
+  const art = el("div", { class: "live-art" });
+  if (np.tint && np.tint !== "#263042") art.style.background = np.tint;
   if (np.icon) art.append(el("img", { src: np.icon, alt: "" }));
   const force = el("button", { class: "pill danger f", "data-act": "np-force", "data-hold-y": "2000" }, holdRing(), el("span", {}, "Hold ", el("b", { "data-btn": "y" }, "Y"), ": force close"));
   box.replaceChildren(art, el("div", { class: "live-body" },
@@ -81,8 +87,11 @@ function renderLive() {
       el("button", { class: "pill f", "data-act": "np-close" }, "Close"),
       force)));
   applyGlyphs(box);
-  ui.focus = null;
-  ensureFocus();
+  if (shouldFocus) {
+    const again = wasAct && $(`[data-act="${wasAct}"].f`, box);
+    ui.focus = null;
+    if (again) setFocus(again); else ensureFocus();
+  }
 }
 // ---------- Music and other media (#42) ----------
 // Our own drawings (static strings, never data from outside).
@@ -104,7 +113,9 @@ function mediaPos(m) {
 }
 function renderMedia(box) {
   const m = ui.media;
-  const had = ui.focus && box.contains(ui.focus) ? ui.focus.dataset.act : null;
+  const wasInLive = ui.focus && box.contains(ui.focus);
+  const had = wasInLive ? ui.focus.dataset.act : null;
+  const shouldFocus = ui.tab === "home" && !ui.layer && (wasInLive || !ui.focus || !ui.focus.isConnected);
   box.className = "live media";
   const art = el("div", { class: "live-art media-art" });
   if (m.art) art.append(el("img", { src: m.art, alt: "" }));
@@ -125,11 +136,22 @@ function renderMedia(box) {
     el("button", { class: "pill f", "data-act": "media-open" }, `Open ${m.app}`)));
   box.replaceChildren(art, body);
   tickMedia();
-  clearInterval(mediaTimer);
-  if (m.playing && m.duration > 0) mediaTimer = setInterval(tickMedia, 1000);
+  syncMediaTimer();
   $("#legend-media").hidden = false;
-  if (had) { const n = $(`[data-act="${had}"]`, box); if (n) { ui.focus = null; setFocus(n); } }
-  ensureFocus();
+  if (shouldFocus) {
+    const n = had && $(`[data-act="${had}"].f`, box);
+    ui.focus = null;
+    if (n) setFocus(n); else ensureFocus();
+  }
+}
+function syncMediaTimer() {
+  clearInterval(mediaTimer);
+  mediaTimer = 0;
+  const m = ui.media;
+  if (m && !ui.nowPlaying && m.playing && m.duration > 0 && ui.tab === "home" && ui.mode === "menu") {
+    tickMedia();
+    mediaTimer = setInterval(tickMedia, 1000);
+  }
 }
 function tickMedia() {
   const m = ui.media, f = $("#media-fill");
@@ -154,7 +176,8 @@ async function mediaControl(what) {
 }
 
 function tile(t, i, kind) {
-  const face = el("span", { class: "tile-face", style: `background:${t.tint || "#1F2733"}` });
+  const face = el("span", { class: "tile-face" });
+  face.style.background = t.tint || "#1F2733";
   if (t.icon) face.append(el("img", { src: t.icon, alt: "" }));
   else face.append(el("span", { class: "letter" }, (t.name || "?").slice(0, 1).toUpperCase()));
   if (t.mouse) face.append(el("span", { class: "mouse-badge", title: "Opens in Mouse mode" }, icon("badge")));
@@ -245,10 +268,12 @@ function showArt() {
   if (!ambientArt.length) return;
   const a = $("#art-a"), b = $("#art-b");
   const [on, off] = a.classList.contains("show") ? [b, a] : [a, b];
-  on.style.backgroundImage = `url("${ambientArt[ambientIdx++ % ambientArt.length]}")`;
+  const url = String(ambientArt[ambientIdx++ % ambientArt.length]).replace(/["\\\n\r()]/g, encodeURIComponent);
+  on.style.backgroundImage = `url("${url}")`;
   on.classList.add("show"); off.classList.remove("show");
 }
-function stopAmbient() { clearInterval(ambientTimer); closeLayer(); }
+onLayerClose("ambient", () => { clearInterval(ambientTimer); ambientTimer = null; });
+function stopAmbient() { clearInterval(ambientTimer); ambientTimer = null; closeLayer(); }
 
 // ---------- Pin an app ----------
 // A full-screen sheet of Start-menu apps (and any of our own pins that were
