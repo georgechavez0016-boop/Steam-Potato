@@ -5,10 +5,11 @@
 
 let steamFix = { status: null, armed: false, busy: false, result: "" };
 let steamFixTimer = 0;
+const SF_CHECK = '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4.5 10.5L8.2 14.2L15.8 6.2" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 function steamFixRow() {
   const n = el("button", { class: "srow f steamfix", "data-act": "steam-fix" },
-    el("div", {}, "Fix Steam's Desktop Layout for me", el("small", { class: "sf-sub" })),
+    el("div", {}, el("span", { class: "sf-title" }, "Fix Steam's Desktop Layout for me"), el("small", { class: "sf-sub" })),
     el("span", { class: "val" }));
   paintSteamFix(n);
   if (!steamFix.status) loadSteamFix();
@@ -28,6 +29,7 @@ function steamFixText() {
   if (steamFix.result) return steamFix.result;
   if (!st) return "Checking Steam…";
   if (!st.found) return "Steam isn't set up on this PC.";
+  if (st.applied && !st.can_undo) return "Already set in Steam. Change it in Steam > Settings > Controller.";
   if (st.applied) return "On: right stick does nothing on the desktop, holding Start won't switch action sets. Steam restarts to undo.";
   return "Sets Right Joystick to None and removes the Start long-press, for every controller. Steam restarts. A backup is kept.";
 }
@@ -35,11 +37,17 @@ function steamFixText() {
 function paintSteamFix(n) {
   const st = steamFix.status || {};
   const on = !!st.applied;
+  const done = on && !st.can_undo;
+  $(".sf-title", n).textContent = done ? "Steam's Desktop Layout" : "Fix Steam's Desktop Layout for me";
   $(".sf-sub", n).textContent = steamFixText();
   n.classList.toggle("armed", steamFix.armed);
   const val = $(".val", n);
   if (steamFix.busy) val.replaceChildren(el("span", { class: "spin" }));
-  else val.replaceChildren(el("span", { class: "sw" + (on ? " on" : "") }));
+  else if (done) {
+    const pill = el("span", { class: "sf-done" }, "Done");
+    pill.insertAdjacentHTML("afterbegin", SF_CHECK);
+    val.replaceChildren(pill);
+  } else val.replaceChildren(el("span", { class: "sw" + (on ? " on" : "") }));
 }
 
 function steamFixCancel() {
