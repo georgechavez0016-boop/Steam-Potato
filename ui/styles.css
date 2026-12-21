@@ -89,8 +89,12 @@ nav.places { display: flex; align-items: center; gap: 8px; }
 .tile-face { width: 240px; height: 240px; border-radius: 40px; background: var(--raised); display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .tile-face img { width: 112px; height: 112px; object-fit: contain; }
 .tile-face .letter { font-family: var(--display); font-size: 96px; font-weight: 600; color: var(--text-2); }
-#pins { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 20px; margin: -20px; }
-#pins::-webkit-scrollbar { display: none; }
+/* One row that scrolls with the focus. It runs into the side margins, so a
+   tile past the edge peeks in faded, a hint that there's more that way. */
+#pins, #services { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 20px 96px; margin: -20px -96px; scroll-padding-inline: 96px;
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 72px, #000 calc(100% - 72px), transparent 100%);
+          mask-image: linear-gradient(to right, transparent 0, #000 72px, #000 calc(100% - 72px), transparent 100%); }
+#pins::-webkit-scrollbar, #services::-webkit-scrollbar { display: none; }
 .tile { flex: none; }
 .tile-face { position: relative; }
 /* Opens in Mouse mode: the dock's Mouse arrow in the tile's corner. */
