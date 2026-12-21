@@ -117,6 +117,7 @@ impl Default for Config {
                 Service { name: "Plex".into(), url: "https://app.plex.tv".into(), app: "Plex".into(), tint: "#2E2610".into() },
                 Service { name: "Spotify".into(), url: "https://open.spotify.com".into(), app: "Spotify".into(), tint: "#102E1C".into() },
                 Service { name: "Dropout".into(), url: "https://www.dropout.tv".into(), app: String::new(), tint: "#2E2A10".into() },
+                Service { name: "Crunchyroll".into(), url: "https://www.crunchyroll.com".into(), app: "Crunchyroll".into(), tint: "#3A1E0E".into() },
             ],
             seen_services: Vec::new(),
             pc_name: std::env::var("COMPUTERNAME").unwrap_or_else(|_| "this PC".into()),
