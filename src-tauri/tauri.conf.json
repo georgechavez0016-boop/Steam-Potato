@@ -59,7 +59,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEJEMDc4OUZFMTM4NDE1M0MKUldROEZZUVQvb2tIdlc2UEtDOTMyc2xFL2YvWEJIL0oycG41aVpnYXp0K0l2NzEwYThlaXpZRE0K",
+      "pubkey": "REPLACE_ME: paste the one line from steamed-potato.key.pub (see docs/updates.md)",
       "endpoints": [
         "https://github.com/georgechavez0016-boop/steam-potato/releases/latest/download/latest.json"
       ],

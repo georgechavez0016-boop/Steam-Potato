@@ -13,6 +13,24 @@ then every 6 hours (Settings > About > Check for updates turns this off).
 - Update now downloads, runs the NSIS setup in passive mode (small progress
   bar, no questions), and the setup starts the new version.
 
+## One-time setup: the signing key (George)
+
+The key is made on your own PC so the private half never leaves it.
+`tauri.conf.json` holds a `REPLACE_ME` placeholder until then, and the app
+skips update checks while it does.
+
+1. Install Node.js LTS from nodejs.org if it isn't there.
+2. In PowerShell run:
+   `npx @tauri-apps/cli signer generate -w "$HOME\.tauri\steamed-potato.key"`
+   and pick a password when asked.
+3. On GitHub: the repo > Settings > Secrets and variables > Actions >
+   New repository secret. Add `TAURI_SIGNING_PRIVATE_KEY` with the whole text of
+   `steamed-potato.key`, and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` with the password.
+4. Save the key file and password in your password manager too.
+5. Put the one line from `steamed-potato.key.pub` into `tauri.conf.json` at
+   `plugins.updater.pubkey` (or paste it to Claude to do it). The public key
+   isn't secret.
+
 ## Releasing
 
 The release workflow needs two repository secrets (Settings > Secrets and

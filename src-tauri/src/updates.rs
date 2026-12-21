@@ -66,6 +66,10 @@ pub fn spawn_checker() {
 /// this is the newest version.
 pub async fn check(manual: bool) -> Result<Value, String> {
     let app = state::app().ok_or("App not ready")?;
+    if !has_real_key(app) {
+        crate::log::line("update: no signing key set up in tauri.conf.json yet, so no checks");
+        return Err("Updates aren't set up in this build yet".into());
+    }
     let updater = app
         .updater_builder()
         .on_before_exit(|| crate::log::line("update: closing for the setup"))
@@ -160,6 +164,13 @@ pub async fn install() -> Result<(), String> {
         crate::log::line(&format!("update: install failed: {e}"));
         friendly(&e.to_string())
     })
+}
+
+/// False while tauri.conf.json still has the placeholder instead of a real
+/// public key: nothing could be verified, so nothing is offered.
+fn has_real_key(app: &tauri::AppHandle) -> bool {
+    let key = app.config().plugins.0.get("updater").and_then(|u| u.get("pubkey")).and_then(|k| k.as_str()).unwrap_or("");
+    !key.is_empty() && !key.starts_with("REPLACE_ME")
 }
 
 /// Short wording for the TV; the full error is in the log.
