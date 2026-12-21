@@ -114,6 +114,7 @@ function onPad({ b }) {
   if (ui.mode === "keyboard") return;
   if (ui.layer === "ambient") { stopAmbient(); return; }
   if (ui.mode === "pointer") { onPointerPad(b); return; }
+  if (settingsPad(b)) return;
   const run = PAD[b];
   if (run) run(b);
 }
@@ -124,6 +125,7 @@ function onPointerPad(b) {
   else if (b === "y") invoke("open_keyboard");
   else if (b === "lb") { setPointer(false); cycleTab(-1); }
   else if (b === "rb") { setPointer(false); cycleTab(1); }
+  else if (b === "start") { setPointer(false); openOptions(); }
 }
 
 // Left and right on the volume row change the volume; otherwise directions move focus.
@@ -143,6 +145,8 @@ const PAD = {
   x: () => { minimizeFocused(); unpinFocused(); },
   lb: () => { if (canSwitchTab()) cycleTab(-1); },
   rb: () => { if (canSwitchTab()) cycleTab(1); },
+  // A tap of Start (it acts on release, so Steam's long-press never starts).
+  start: () => { if (canSwitchTab()) openOptions(); },
 };
 
 // ---------- Events from Rust ----------

@@ -172,6 +172,27 @@
     <div class="pick-grid" id="pick-list"></div>
   </section>
 
+  <!-- Options: a tap of Start. Options for what has the focus, then Settings and Help. -->
+  <div class="opt-dim" aria-hidden="true"></div>
+  <aside class="optsheet" id="options" role="dialog" aria-label="Options">
+    <div id="opt-context"></div>
+    <h3>Steamed Potato</h3>
+    <button class="menu-item f" data-act="open-settings">Settings</button>
+    <button class="menu-item f" data-act="open-help">Help</button>
+    <button class="menu-item f" data-act="copy-diag">Copy diagnostics<span class="aside">for bug reports</span></button>
+    <div class="opt-foot"><span><b data-btn="a">A</b> Choose</span><span><b data-btn="b">B</b> Close</span></div>
+  </aside>
+
+  <!-- Settings and Help: one page, sections on the left. -->
+  <section class="layer" id="settings" aria-label="Settings and help">
+    <div class="layer-head"><span class="kbd" data-btn="b">B</span><h1>Settings and help</h1><span class="sub" id="set-sub">Changes save right away</span></div>
+    <div class="set-grid">
+      <nav class="set-rail" id="set-rail"></nav>
+      <div class="set-pane" id="set-pane"></div>
+    </div>
+    <footer class="set-foot" id="set-foot"></footer>
+  </section>
+
   <!-- Ambient mode -->
   <section class="layer" id="ambient" aria-label="Ambient mode">
     <div class="art" id="art-a"></div><div class="art" id="art-b"></div>
@@ -195,5 +216,6 @@
 <script src="sound.js"></script>
 <script src="display.js"></script>
 <script src="app.js"></script>
+<script src="settings.js"></script>
 </body>
 </html>

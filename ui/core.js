@@ -180,6 +180,7 @@ function closeLayer() {
   if (!ui.layer) return;
   const id = ui.layer;
   $("#" + id).classList.remove("open");
+  document.body.classList.remove("opt-open");
   ui.layer = null;
   if (id === "pair") invoke("bt_scan", { on: false });
   ui.focus = null;

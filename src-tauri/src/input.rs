@@ -533,6 +533,14 @@ fn forward(mode: Mode, name: &'static str, down: bool, held_ms: u64, in_combo: b
         return;
     }
     // A combo button fires on release, and only if the combo didn't happen.
+    // Start also acts on a short tap's release when it isn't in the combo:
+    // holding it is Steam's Desktop Layout long-press.
+    if name == "start" && !in_combo {
+        if !down && held_ms < 400 {
+            on_named(mode, name, true);
+        }
+        return;
+    }
     if in_combo {
         let others_down = combo.iter().any(|&c| p.down[c]);
         if !down && !others_down && held_ms < 400 {

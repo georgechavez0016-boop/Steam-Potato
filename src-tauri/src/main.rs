@@ -7,6 +7,7 @@ mod input;
 mod log;
 mod memory;
 mod migrate;
+mod settings;
 mod state;
 mod win;
 
@@ -114,6 +115,20 @@ async fn toggle_pin_mouse(index: usize) -> Option<bool> {
             let on = !p.opens_in_mouse();
             p.mouse = Some(on);
             now = Some(on);
+        }
+    });
+    now
+}
+
+/// Move a Home tile one place left (-1) or right (+1). Returns its new index.
+#[tauri::command]
+async fn move_pin(index: usize, step: i32) -> Option<usize> {
+    let mut now = None;
+    state::update_config(|c| {
+        let to = index as i64 + step as i64;
+        if index < c.pins.len() && to >= 0 && (to as usize) < c.pins.len() {
+            c.pins.swap(index, to as usize);
+            now = Some(to as usize);
         }
     });
     now
@@ -385,6 +400,28 @@ async fn ambient_art() -> Value {
     json!(steam::hero_art(12))
 }
 
+// ---------- Settings and Help ----------
+
+#[tauri::command]
+async fn get_settings() -> Value {
+    settings::current()
+}
+
+#[tauri::command]
+async fn set_setting(key: String, value: Value) -> Result<Value, String> {
+    settings::set(&key, &value)
+}
+
+#[tauri::command]
+async fn diagnostics() -> String {
+    settings::diagnostics()
+}
+
+#[tauri::command]
+async fn flush_dns() -> bool {
+    settings::flush_dns()
+}
+
 #[tauri::command]
 async fn wake_report() -> Value {
     json!(wake::report())
@@ -413,7 +450,9 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     // (a newer preview unzipped elsewhere used to keep starting the old one).
     // No sign-in scheduled task: Microsoft Defender flags an unsigned app that
     // makes one (Behavior:Win32/Persistence.A!ml) and quarantines it.
-    let _ = app.autolaunch().enable();
+    if state::config().start_with_windows {
+        let _ = app.autolaunch().enable();
+    }
     // Startup entries left from the old "Steam Potato" name; off the UI thread.
     std::thread::spawn(migrate::remove_old_name_entries);
     let up = unsafe { windows::Win32::System::SystemInformation::GetTickCount64() } / 1000;
@@ -489,6 +528,7 @@ fn with_commands(b: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
         pin_tiles,
         launch_pin,
         toggle_pin_mouse,
+        move_pin,
         pickable_apps,
         pickable_icons,
         pin_app,
@@ -528,5 +568,9 @@ fn with_commands(b: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
         open_cast,
         ambient_art,
         wake_report,
+        get_settings,
+        set_setting,
+        diagnostics,
+        flush_dns,
     ])
 }
