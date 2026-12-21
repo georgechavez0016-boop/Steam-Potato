@@ -12,5 +12,6 @@ pub mod media;
 pub mod power;
 pub mod siteicon;
 pub mod steam;
+pub mod steamfix;
 pub mod wake;
 pub mod wins;

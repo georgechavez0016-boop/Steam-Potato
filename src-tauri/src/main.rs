@@ -10,7 +10,10 @@ mod migrate;
 mod remote;
 mod settings;
 mod state;
+mod steamfix;
+mod steamfix_edit;
 mod updates;
+mod vdf;
 mod win;
 
 use serde_json::{json, Value};
@@ -451,6 +454,27 @@ async fn flush_dns() -> bool {
     settings::flush_dns()
 }
 
+/// Is the Steam layout fix in, and can it be undone.
+#[tauri::command]
+async fn steam_fix_status() -> Value {
+    json!(win::steamfix::status())
+}
+
+/// Apply (`on`) or undo the Steam layout fix. Closes and restarts Steam, so
+/// this takes up to a couple of minutes; the menu comes back afterwards.
+#[tauri::command]
+async fn steam_fix(on: bool) -> Value {
+    let out = tauri::async_runtime::spawn_blocking(move || win::steamfix::run(on)).await.unwrap_or_default();
+    // The menu comes back to show the result on the switch's row. With Big
+    // Picture open the menu stays out of its way, so say it in a pop-up.
+    if out.restarted && !state::big_picture() {
+        actions::show_menu();
+    } else {
+        actions::toast(if out.ok { "Steam layout fix" } else { "Steam layout fix didn't work" }, &out.message);
+    }
+    json!(out)
+}
+
 #[tauri::command]
 async fn wake_report() -> Value {
     json!(wake::report())
@@ -656,6 +680,8 @@ fn with_commands(b: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
         diagnostics,
         copy_diagnostics,
         flush_dns,
+        steam_fix_status,
+        steam_fix,
         update_status,
         check_updates,
         install_update,

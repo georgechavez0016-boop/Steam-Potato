@@ -265,11 +265,12 @@ const SECTION_BODY = {
     ])),
   ],
   steam: () => [
-    readable(tip("Right stick moves the mouse in Mouse mode", "With Steam running, its Desktop Layout maps the right stick to the mouse in other windows.", [
+    steamFixRow(),
+    readable(tip("Right stick moves the mouse in Mouse mode", "With Steam running, its Desktop Layout maps the right stick to the mouse in other windows. The switch above fixes it, or by hand:", [
       "Steam > Settings > Controller > Desktop Layout > Edit",
-      "Set Right Joystick to None (or a scroll wheel). The trackpads keep working.",
+      "Joysticks > Right Joystick > Behavior: pick None at the top of the list (or Scroll Wheel). The trackpads keep working.",
     ])),
-    readable(tip("\"Action Set Activated\" pop-ups", "Holding Start is a long-press in Steam's Desktop Layout, so holding the menu combo flips Steam's action set. It's harmless.", [
+    readable(tip("\"Action Set Activated\" pop-ups", "Holding Start is a long-press in Steam's Desktop Layout, so holding the menu combo flips Steam's action set. It's harmless. The switch above fixes it, or by hand:", [
       "Steam > Settings > Controller > Desktop Layout > Edit",
       "Remove the Start button's long-press action, or pick a combo without Start in Settings > Controller.",
     ])),
@@ -317,9 +318,11 @@ function settingsPad(b) {
   if (ui.layer !== "settings") return false;
   if (b === "start") { closeLayer(); return true; }
   if (b === "lb" || b === "rb") { stepSection(b === "rb" ? 1 : -1); return true; }
+  // Right from the list always lands on the section's first item, not the nearest one.
+  if (b === "right" && !inPane()) { focusPane(); return true; }
   const stepper = ui.focus && ui.focus.dataset.act === "set-step";
   if (stepper && (b === "left" || b === "right")) { changeSetting(ui.focus, b === "right" ? 1 : -1); return true; }
-  if (b === "b" && inPane()) { setFocus($(`.rail-item[data-section="${section}"]`)); return true; }
+  if (b === "b" && inPane()) { steamFixCancel(); setFocus($(`.rail-item[data-section="${section}"]`)); return true; }
   return false;
 }
 function stepSection(step) {
