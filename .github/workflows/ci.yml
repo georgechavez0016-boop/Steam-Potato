@@ -1,0 +1,54 @@
+# Runs Windows build, unit tests, and clippy on pull requests and pushes to main.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check version consistency
+        shell: pwsh
+        run: |
+          $confVer = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          $cargoToml = Get-Content src-tauri/Cargo.toml -Raw
+          if ($cargoToml -notmatch '(?m)^version\s*=\s*"([^"]+)"') {
+            Write-Error "Could not read version from src-tauri/Cargo.toml"
+            exit 1
+          }
+          $cargoVer = $Matches[1]
+          if ($confVer -ne $cargoVer) {
+            Write-Error "Version mismatch: tauri.conf.json ($confVer) != Cargo.toml ($cargoVer)"
+            exit 1
+          }
+          Write-Output "Version OK: $confVer"
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Run unit tests
+        working-directory: src-tauri
+        run: cargo test --locked
+
+      - name: Run clippy
+        working-directory: src-tauri
+        run: cargo clippy --locked --all-targets
