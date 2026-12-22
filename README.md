@@ -23,7 +23,7 @@
   <a href="https://github.com/georgechavez0016-boop/steam-potato/issues"><b>Report a bug</b></a>
 </p>
 
-![Steamed Potato's Home screen in Smoked Obsidian frosted glass: Now Playing card, pinned app tiles, clock, controller battery chip, and floating glass dock](docs/images/home.jpg)
+![Steamed Potato's Home screen in Smoked Obsidian frosted glass: Now Playing card, pinned app tiles, clock, controller battery chip, and floating glass dock](docs/images/demo-home.webp)
 
 ## What it does
 
@@ -65,14 +65,16 @@ background and pops up over anything when you hold **Back + Start**.
   enters ambient mode when Home sits idle, and checks for signed updates from
   GitHub Releases.
 
-## Screenshots
+## In action
 
 | | |
 | --- | --- |
-| ![The Watch tab: 4x2 grid of streaming services and a centered Cast to PC bar](docs/images/watch.jpg) | ![The Windows tab: open windows list with switch, minimize, close and force-close actions](docs/images/windows.jpg) |
-| **Watch:** 4 × 2 streaming grid and Cast bar. | **Windows:** switch, minimize, close, or force-close. |
-| ![Phone remote pairing card with QR code and 4-digit PIN over Smoked Obsidian glass](docs/images/phone.jpg) | ![Settings and help open on Steam setup](docs/images/settings-help.jpg) |
-| **Phone remote:** Trackpad, Keyboard, and Remote over LAN. | **Settings & Help:** themes, Steam setup, and diagnostics on the TV. |
+| ![The Watch tab: 4x2 grid of streaming services and a centered Cast to PC bar](docs/images/demo-watch.webp) | ![Floating glass dock: Volume ring, sound output switcher, and Power popovers](docs/images/demo-dock.webp) |
+| **Watch:** 4 × 2 streaming grid and Cast bar. | **Dock:** volume ring, sound output, and Power. |
+| ![Live theme switching between Frosted glass, Classic, and Bold colour blocks](docs/images/demo-themes.webp) | ![Phone remote pairing card with QR code and 4-digit PIN over Smoked Obsidian glass](docs/images/phone.jpg) |
+| **Themes:** Frosted glass, Classic, and Bold colour blocks. | **Phone remote:** Trackpad, Keyboard, and Remote over LAN. |
+| ![The Windows tab: open windows list with switch, minimize, close and force-close actions](docs/images/windows.jpg) | ![Settings and help open on Steam setup](docs/images/settings-help.jpg) |
+| **Windows:** switch, minimize, close, or force-close. | **Settings & Help:** Steam setup and diagnostics on the TV. |
 
 ## Requirements
 
