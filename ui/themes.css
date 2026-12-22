@@ -221,13 +221,13 @@ body[data-theme="blocks"] .preview .text:not(.empty)::after { background: #FACC1
 body[data-theme="blocks"] .preview .mode { color: #FACC15; font-family: var(--display); }
 
 /* ---------- Pop-ups (toast.html) ---------- */
-body[data-theme="glass"] .t {
+body[data-theme="glass"] > .t {
   background: linear-gradient(155deg, rgba(28,36,54,.92), rgba(13,17,28,.95)); border: 1px solid rgba(255,255,255,.16);
   border-radius: 28px; box-shadow: 0 12px 32px rgba(0,0,0,.55), inset 1px 1px 0 rgba(255,255,255,.26); }
 body[data-theme="glass"] .mark { background: #fff; }
 body[data-theme="glass"] .title { font-family: var(--display); font-weight: 700; }
 body[data-theme="glass"] .body { color: var(--text-2); }
-body[data-theme="blocks"] .t { background: #E11D48; border: 0; border-radius: 22px; }
+body[data-theme="blocks"] > .t { background: #E11D48; border: 0; border-radius: 22px; }
 body[data-theme="blocks"] .mark { background: #FACC15; }
 body[data-theme="blocks"] .title { font-family: var(--display); font-weight: 400; color: #fff; }
 body[data-theme="blocks"] .body { color: #FFE4E6; }
