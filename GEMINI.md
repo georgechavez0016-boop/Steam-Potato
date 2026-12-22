@@ -43,10 +43,16 @@ things with a gamepad.
 
 ## Branches
 
-- **`main` is where all current work lives** (synced through PR #77: PR #73
-  Preview 55 hardening, PR #75 idle UI sleep, PR #76 setup page 2 callouts +
-  D-pad clearance, PR #77 Steam setup `Done` status capsule). Branch new work
-  from `main` and open PRs into it; George merges after testing/review.
+- **`main` is where all current work lives** (synced through **PR #91** @ `e02550c`:
+  PR #73 Preview 55 hardening, PR #75 idle UI sleep, PR #76 setup page 2 Option B
+  + D-pad clearance, PR #77 Steam setup `Done` capsule, PR #85 Crunchyroll & Hulu
+  Watch tiles, PR #86 Google S2 favicon fallback in `siteicon.rs`, PR #87 4 × 2
+  Watch grid Option C, PR #88 Smoked Obsidian Acrylic Frosted glass + drifting
+  ambient lights, PR #89 orb radial-gradient diffusion fix, PR #90 slim centered
+  Watch Cast bar, PR #91 v1.0 README + looping WebP demos + Windows tab `> .t`
+  toast-selector leak fix). `delete_branch_on_merge` is enabled and all 30+ stale
+  branches were cleaned up. Branch new work from `main` and open PRs into it;
+  George merges after testing/review.
 
 ## Build and test
 
@@ -81,14 +87,19 @@ things with a gamepad.
   status (controller chips with outline + battery), wide card top-left = live
   (Now Playing / music card), squares = launch tiles, circles in the bottom
   dock = actions, text tabs = places. Min text 22 px at 1080p.
-- **Themes:** Frosted glass (default), Classic, Bold colour blocks, switched in
-  Settings. The on-screen keyboard and pop-ups follow the theme.
+- **Themes:** Frosted glass (default — **Smoked Obsidian Acrylic** with subtle
+  tiled micro-grain, floating glass dock bar, and 3 GPU-composited drifting
+  ambient light orbs paused on `body.asleep`/`body.calm`/`prefers-reduced-motion`),
+  Classic, Bold colour blocks, switched in Settings. The on-screen keyboard and
+  pop-ups follow the theme.
 - **Settings/Help** open from a Start tap (an options panel with Settings,
   Help, Copy diagnostics). First run uses full-screen setup steps.
-- **Watch tiles** open the real site/app and switch on Mouse mode
-  automatically (per-tile Mouse mode toggle with Y). YouTube opens the TV
-  layout. No bundled company logos: icons come from the site or Windows shell
-  at run time.
+- **Watch tiles** use a 4 × 2 grid (YouTube TV layout, Netflix, Twitch, Plex,
+  Spotify, Dropout, Crunchyroll, Hulu) with a slim centered Cast bar below.
+  Tiles open the real site/app and switch on Mouse mode automatically (per-tile
+  Mouse mode toggle with Y). No bundled company logos: icons come from the site
+  or Windows shell at run time, with a Google S2 favicon fallback in
+  `src-tauri/src/win/siteicon.rs` for Cloudflare-gated sites like Crunchyroll.
 - **Discord** is Discord's own web app inside the menu (no RPC). Mic and
   camera are auto-allowed for discord.com only.
 - **Phone remote:** three tabs (Trackpad, Keyboard, Remote). QR pairs at once;
@@ -145,35 +156,50 @@ things with a gamepad.
 Owner to-dos:
 1. ~~Make the updater signing key, add GitHub secrets, and set `pubkey` in
    `tauri.conf.json`~~ — **Done 21 Dec 2026** (secrets set, pubkey committed in
-   PR #73, signed test installer built & installed via Release run `#50829928429`).
-2. Make the repo public by launch (required for anonymous auto-update downloads).
-3. Change the README's pre-release line, bump `version` to `1.0.0` in both
-   `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`, and tag `v1.0.0`
-   (`docs/releasing.md`).
+   PR #73).
+2. ~~Refresh GitHub main page (`README.md`, About description/topics, fresh
+   screenshots + looping WebP demos)~~ — **Done 22 Dec 2026** (PR #91; repo
+   still Private).
+3. Make the repo public by launch (required for anonymous auto-update downloads).
+4. Bump `version` to `1.0.0` in both `src-tauri/tauri.conf.json` and
+   `src-tauri/Cargo.toml`, and tag `v1.0.0` (`docs/releasing.md`).
 
-Verified on TV PC (21 Dec 2026):
-- **Idle WebView2 RAM (PR #75, build `#50850895044`):** Passed — paused 10 s
-  `tick` and hidden DOM rebuilds while asleep (`hidden`, `mouse`, `media`);
-  15-min check showed Private Commit dropping `-3.51 MB` across all 8 processes
-  (`-2.33 MB` on menu renderer), confirming no leak.
-- **Setup page 2 controller diagram (PR #76, build `#50850895044`):** Passed —
-  Option B `Back`/`Start` pill badges + vertical stems and D-pad clearance fix
-  verified on TV PC.
+Verified on TV PC (21–22 Dec 2026):
+- **Installed build on TV PC:** Release run `#50905223008` (includes PR #75–#90;
+  PR #91's 2-line `ui/themes.css` `> .t` Windows-tab toast-selector fix will
+  ride along in the next build / `v1.0.0`).
+- **Idle WebView2 RAM (PR #75):** Passed — 15-min check showed Private Commit
+  dropping `-3.51 MB` across all 8 processes (`-2.33 MB` on menu renderer).
+- **Setup page 2 controller diagram (PR #76):** Passed — Option B `Back`/`Start`
+  pill badges + vertical stems and D-pad clearance verified.
 - **Installer/uninstaller (#30):** Passed both uninstall passes (keep data vs
   delete data) + reinstall + clean first-run setup; issue #30 closed.
+- **Watch tab & Smoked Obsidian Glass (PR #85–#90):** Crunchyroll + Hulu launch
+  cleanly, 4 × 2 grid + slim centered Cast bar + diffused Smoked Obsidian orbs
+  verified on TV PC.
+- **Demo assets:** 5 full 1080p H.264 MP4s saved locally in
+  `C:\Users\vinny\Downloads\steamed-potato-demos\`; 4 looping animated WebPs
+  embedded in `README.md` (`docs/images/demo-*.webp`).
+- **Local PC tooling:** `gh` CLI (authenticated with `project` scope) and
+  `ffmpeg` 9.1 are installed on this PC. Note: launching `Steamed Potato.exe`
+  from a non-daemon agent shell gets killed on job close—launch detached via
+  `explorer.exe "$env:LOCALAPPDATA\Steamed Potato\Steamed Potato.exe"`.
 
-Active / remaining on real hardware (as of 21 Dec 2026 — approaching two-week
-couch test):
-- **PR #77 (Help > Steam setup `Done` capsule):** Merged on `main`; spot-check
-  on next test build when Steam's Desktop Layout is already set without backup.
-- Preview 54 (Steam layout fix switch): apply, Undo and cancel passed in
-  preview 53; 54 only changes where focus lands after Steam restarts.
+Active / remaining on real hardware (as of 22 Dec 2026):
+- **Two-week couch test (#31)** — **In Progress** on Project #1 (renamed to
+  "Steamed Potato").
+- **PR #77 (Help > Steam setup `Done` capsule):** Installed in `#50905223008`;
+  spot-check when Steam's Desktop Layout is already set without backup.
+- Preview 54 (Steam layout fix focus return): apply/Undo/cancel passed in 53.
 - Xbox and Switch pads (#9), pairing a second Bluetooth pad (#19).
-- **Two-week couch test (#31)** — next major milestone before v1.0.0.
 
-GitHub issues (as of 21 Dec 2026):
+GitHub issues (as of 22 Dec 2026):
 - Closed after TV-PC verification: #20, #23, #25, #28, #29, #30, #32.
-- Still open for v1: #9, #19, #31, #33, #40 (updater code built; waiting on
-  public repo + v1.0.0 release). Check with George before closing issues.
+- Still open for v1: #9, #19, #31 (In Progress), #33 (README/About done;
+  waiting on public flip + v1.0.0 tag), #40 (updater built; waiting on public
+  repo + v1.0.0 release). Check with George before closing issues.
 - Backlog after v1: #35 performance chip, #36 profiles, #37 unified game
-  launcher, #38 quick shelf overlay, #41 Lock in Power menu, #43 iPhone casting.
+  launcher, #38 quick shelf overlay, #41 Lock in Power menu, #43 iPhone casting,
+  #79 per-app volume mixer, #80 sleep timer in Power circle, #81 display
+  refresh-rate toggle (60/120 Hz), #82 mic mute & input switcher, #83 network
+  status / Wi-Fi check, #84 Phone Remote Open URL on TV.
