@@ -5,8 +5,15 @@
 <h1 align="center">Steamed Potato</h1>
 
 <p align="center">
-  A gamepad-first menu for Windows PCs on living-room TVs.<br>
-  Sit down, turn on the PC, and run it from the sofa with just a controller.
+  A gamepad-first 10-foot menu for Windows PCs on living-room TVs.<br>
+  Sit down, power on the PC, and run everyday apps and media from the sofa with just a controller.
+</p>
+
+<p align="center">
+  <a href="https://github.com/georgechavez0016-boop/steam-potato/releases/latest"><img src="https://img.shields.io/github/v/release/georgechavez0016-boop/steam-potato?label=release&color=6FD08C" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/platform-Windows%2010%20%2F%2011%20(64--bit)-0078D6" alt="Windows 10/11 64-bit">
+  <img src="https://img.shields.io/badge/built%20with-Rust%20%2B%20Tauri%202%20%2B%20SDL3-F2B544" alt="Built with Rust, Tauri 2, and SDL3">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-9AA6B8" alt="MIT Licence"></a>
 </p>
 
 <p align="center">
@@ -16,54 +23,65 @@
   <a href="https://github.com/georgechavez0016-boop/steam-potato/issues"><b>Report a bug</b></a>
 </p>
 
-![Steamed Potato's Home screen on a TV: a Now Playing card with Resume, Close and hold-Y force close, a row of pinned app tiles, a clock, controller battery chips, and a dock with Mouse, Keyboard, Volume, sound output, display, Pair and Power](docs/images/home.jpg)
-
-> **Status:** pre-release. Things may change before the first public version.
+![Steamed Potato's Home screen in Smoked Obsidian frosted glass: Now Playing card, pinned app tiles, clock, controller battery chip, and floating glass dock](docs/images/home.jpg)
 
 ## What it does
 
 Windows is hard to use from the sofa. Steam Big Picture is great for games,
-but the moment you need to close a frozen game, switch the sound to your
-headset, find a browser window or shut the PC down, you're reaching for a
-mouse. Steamed Potato fills that gap. It runs quietly in the background and
-comes up over anything when you hold **Back + Start**.
+but the moment you need to close a frozen game, switch sound to your headset,
+answer Discord, launch a streaming service, or put the PC to sleep, you're
+reaching for a mouse. Steamed Potato fills that gap. It runs quietly in the
+background and pops up over anything when you hold **Back + Start**.
 
-- **Home:** a Now Playing card that resumes, closes or force-closes the game
-  you were in, your pinned apps, a clock, and the battery level of every
-  connected controller.
-- **Windows:** every open window in one list. Switch to it, minimize it,
-  ask it to close, or hold **Y** to force-close one that's frozen.
-- **Discord:** Discord's web app inside the menu, with sign-in by QR code,
-  an on-screen keyboard, and voice that keeps running when the menu hides.
-- **Watch:** big tiles for YouTube (in its TV layout), Netflix, Twitch, Plex,
-  Spotify and more, plus casting from your phone to the PC.
-- **Mouse mode and keyboard:** drive any app with the stick or the Steam
-  Controller's trackpads, and type with an on-screen keyboard.
-- **Dock:** volume, sound output (speakers, headset, TV), main display and
-  HDR, Bluetooth controller pairing, and Sleep, Restart or Shut down.
+- **Home:** a Now Playing card that resumes, closes, or force-closes the app
+  you were in (or controls background music when nothing is running), your
+  pinned apps, a clock, and the battery level of every connected controller.
+- **Windows:** every open window in one list. Switch to it, minimize it, ask
+  it to close, or hold **Y** to force-close one that's frozen.
+- **Discord:** Discord's web app inside the menu, with QR sign-in, an
+  on-screen keyboard, pointer control, and voice that keeps running when the
+  menu hides.
+- **Watch:** a 4 × 2 grid for YouTube (TV layout), Netflix, Twitch, Plex,
+  Spotify, Dropout, Crunchyroll, and Hulu—opening in Mouse mode automatically—
+  plus a Cast to PC bar for YouTube TV codes, Spotify Devices, and Android.
+- **Phone remote:** scan a QR code (or type the LAN address + 4-digit PIN) to
+  use your phone as a **Trackpad**, **Keyboard**, or **Remote** over your
+  local network.
+- **Mouse mode & on-screen keyboard:** drive any Windows app with the stick
+  or the Steam Controller's trackpads (with haptics), and type without
+  stealing focus.
+- **Dock:** volume ring, sound output switcher (TV, speakers, headset), main
+  display / Win+P / HDR switcher, phone remote, Bluetooth controller pairing,
+  and Sleep, Restart, or Shut down (hold **A** to confirm).
+- **Three themes:** **Frosted glass** (Smoked Obsidian with drifting ambient
+  lights), **Classic**, and **Bold colour blocks**, applied across the menu,
+  on-screen keyboard, and pop-ups.
 - **Plays nice with Steam:** whenever Steam Big Picture is open, Steamed
-  Potato steps aside and leaves Big Picture in front.
-- **Always there:** starts with Windows, can wake the PC from sleep with the
-  controller (with the right hardware), warns you when a controller's battery
-  runs low, and shows an ambient clock and art when Home sits idle.
+  Potato steps aside. **Help > Steam setup** also includes a one-click switch
+  (with backup & Undo) to stop Steam's Desktop Layout from fighting your right
+  stick or Start button.
+- **Always there:** starts with Windows, supports wake from sleep with a
+  controller (with compatible hardware), warns on low controller battery,
+  enters ambient mode when Home sits idle, and checks for signed updates from
+  GitHub Releases.
 
 ## Screenshots
 
 | | |
 | --- | --- |
-| ![The Windows tab: a list of open windows with the selected one's actions on the right](docs/images/windows.jpg) | ![The Watch tab: streaming service tiles and a "Cast to this PC" row](docs/images/watch.jpg) |
-| **Windows:** switch, minimize, close or force-close. | **Watch:** streaming tiles and casting. |
-| ![A tap of Start opens an options panel on the right with tile options, Settings, Help and Copy diagnostics](docs/images/options.jpg) | ![Settings and help, open on the Steam setup tips](docs/images/settings-help.jpg) |
-| **Options:** tap Start on anything. | **Settings and help:** everything on the TV. |
+| ![The Watch tab: 4x2 grid of streaming services and a centered Cast to PC bar](docs/images/watch.jpg) | ![The Windows tab: open windows list with switch, minimize, close and force-close actions](docs/images/windows.jpg) |
+| **Watch:** 4 × 2 streaming grid and Cast bar. | **Windows:** switch, minimize, close, or force-close. |
+| ![Phone remote pairing card with QR code and 4-digit PIN over Smoked Obsidian glass](docs/images/phone.jpg) | ![Settings and help open on Steam setup](docs/images/settings-help.jpg) |
+| **Phone remote:** Trackpad, Keyboard, and Remote over LAN. | **Settings & Help:** themes, Steam setup, and diagnostics on the TV. |
 
 ## Requirements
 
-- Windows 10 or 11, 64-bit.
-- A controller. Tested with the Steam Controller (2026) and the PlayStation
-  DualSense. Xbox, Switch Pro and most generic USB or Bluetooth pads are
-  supported through [SDL3](https://www.libsdl.org/) as well.
-- A TV or monitor. The menu is designed for 1920 × 1080 and scales to any
-  16:9 screen.
+- **Windows 10 or 11 (64-bit).**
+- **A controller.** Tested with the Steam Controller (2026) and PlayStation
+  DualSense; Xbox, Nintendo Switch Pro, and most USB/Bluetooth controllers are
+  supported through [SDL3](https://www.libsdl.org/).
+- **A TV or monitor.** Designed on a 1920 × 1080 logical stage that scales
+  sharply to **4K TVs**, 1440p, and ultrawide displays.
 
 ## Install
 
@@ -73,35 +91,36 @@ comes up over anything when you hold **Back + Start**.
    **More info** and then **Run anyway**. That warning appears because the
    app isn't code-signed yet, not because anything is wrong with it
    ([why](docs/setup-guide.md#windows-protected-your-pc)).
-3. The installer needs no admin rights. Open Steamed Potato from the Start
-   menu (or let the installer start it), and it walks you through a
-   one-minute setup.
+3. No admin rights needed. Launch Steamed Potato from the Start menu (or let
+   the installer open it) to walk through the one-minute first-run setup.
 
 From then on it starts with Windows. **Hold Back + Start** on your controller
 to open or hide the menu from anywhere, even over a game.
 
 The [setup guide](docs/setup-guide.md) covers the rest: Steam settings that
-avoid clashes, waking the PC from the sofa, Discord, updating and uninstalling.
+avoid clashes, waking the PC from the sofa, Discord, updating, and
+uninstalling.
 
 ## The buttons
 
 | Button | What it does |
 | --- | --- |
-| Hold **Back + Start** | Open or hide the menu, from anywhere (configurable) |
+| Hold **Back + Start** | Open or hide the menu from anywhere (configurable) |
 | Tap **Start** | Options for what you're on, plus Settings and Help |
-| **D-pad** or **left stick** | Move |
+| **D-pad** or **left stick** | Move focus |
 | **A** / **B** | Open / go back |
-| **LB** / **RB** | Switch between Home, Windows, Discord and Watch |
+| **LB** / **RB** | Switch between Home, Windows, Discord, and Watch |
 | Hold **Y** | Force-close the game or window you're on |
+| **LT** / **RT** / **RS** | Previous track / next track / play-pause (when Home has no overlay open) |
 
-On-screen button hints follow your controller: a PlayStation pad sees its
-shapes and L1/R1, a Switch pad its own letters.
+On-screen button hints automatically match your controller: PlayStation pads
+show shapes and L1/R1, Switch pads show their own letters.
 
 ## Documentation
 
 - [Setup guide](docs/setup-guide.md): installing, first run, Steam settings,
-  wake from sleep, Discord, updates, uninstalling and troubleshooting.
-- [v1 spec](docs/spec.md) and [roadmap](docs/roadmap.md): what's planned.
+  wake from sleep, Discord, updates, uninstalling, and troubleshooting.
+- [v1 spec](docs/spec.md) and [roadmap](docs/roadmap.md): design and milestones.
 - [Releasing](docs/releasing.md) and [auto updates](docs/updates.md): for
   maintainers.
 
@@ -110,7 +129,7 @@ shapes and L1/R1, a Switch pad its own letters.
 You need Rust (stable) and the
 [Tauri 2 prerequisites for Windows](https://v2.tauri.app/start/prerequisites/).
 
-```
+```powershell
 cd src-tauri
 cargo tauri build
 ```
@@ -120,8 +139,8 @@ The installer lands in `src-tauri/target/release/bundle/nsis/`.
 ## Not affiliated
 
 Steamed Potato is an independent, open-source project. It is not made by,
-endorsed by or affiliated with Valve Corporation, Discord Inc., Microsoft,
-Sony or Nintendo. Steam, Steam Big Picture and Steam Controller are
+endorsed by, or affiliated with Valve Corporation, Discord Inc., Microsoft,
+Sony, or Nintendo. Steam, Steam Big Picture, and Steam Controller are
 trademarks of Valve Corporation; Discord is a trademark of Discord Inc.;
 Xbox and Windows are trademarks of Microsoft; PlayStation and DualSense are
 trademarks of Sony Interactive Entertainment; Nintendo Switch is a trademark
