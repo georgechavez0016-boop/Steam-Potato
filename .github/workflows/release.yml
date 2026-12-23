@@ -95,6 +95,8 @@ jobs:
       - name: Build the installer (and publish the release on a tag)
         id: tauri
         uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           args: ${{ env.TAURI_EXTRA_ARGS }}
           tagName: ${{ steps.version.outputs.tag }}
