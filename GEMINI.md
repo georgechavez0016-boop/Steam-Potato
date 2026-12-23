@@ -178,7 +178,7 @@ Verified on TV PC (21–22 Dec 2026):
   cleanly, 4 × 2 grid + slim centered Cast bar + diffused Smoked Obsidian orbs
   verified on TV PC.
 - **Demo assets:** 5 full 1080p H.264 MP4s saved locally in
-  `C:\Users\vinny\Downloads\steamed-potato-demos\`; 4 looping animated WebPs
+  `%USERPROFILE%\Downloads\steamed-potato-demos\`; 4 looping animated WebPs
   embedded in `README.md` (`docs/images/demo-*.webp`).
 - **Local PC tooling:** `gh` CLI (authenticated with `project` scope) and
   `ffmpeg` 9.1 are installed on this PC. Note: launching `Steamed Potato.exe`
