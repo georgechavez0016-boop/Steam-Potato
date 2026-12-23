@@ -46,6 +46,8 @@ function phonePad(b) {
 }
 
 listen("phone-code", ({ code }) => { if (ui.layer === "phone-pair") showPhoneCode(code); });
+// Pairing closed on the PC side (menu hidden or the 5-minute limit).
+listen("phone-pairing-closed", () => { if (ui.layer === "phone-pair") closeLayer(); });
 listen("phone-paired", ({ name }) => {
   if (ui.layer === "phone-pair") closeLayer();
   note(`Your ${name} is paired. Use it as a remote any time.`);

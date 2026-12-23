@@ -3,8 +3,8 @@
 //! and its trackpad, keyboard and buttons drive this PC over a WebSocket.
 //!
 //! Security, in short: pairing only works while the Phone card is open on the
-//! TV. The QR code carries a one-time secret; typing the address by hand asks
-//! for a 4-digit code, which changes after each pairing and after 5 wrong
+//! TV and the menu is up, for 5 minutes at most. The QR code carries a
+//! one-time secret; typing the address by hand asks for a 4-digit code, which changes after each pairing and after 5 wrong
 //! tries. A paired phone keeps a random token (in phones.json) and every
 //! WebSocket must show it. Remove paired phones on the card drops them all.
 //! It's plain HTTP on the home network, like most TV remotes.
@@ -22,6 +22,8 @@ use std::time::{Duration, Instant};
 
 const FIRST_PORT: u16 = 47800;
 const MAX_CONNECTIONS: usize = 24;
+/// Pairing closes on its own after this long, even if the card stays up.
+const PAIRING_LIMIT: Duration = Duration::from_secs(5 * 60);
 
 static PORT: AtomicU16 = AtomicU16::new(0);
 static START_LOCK: Mutex<()> = Mutex::new(());
@@ -163,6 +165,17 @@ pub fn open_pairing() -> Value {
     };
     let secret = random_hex(16);
     let code = random_code();
+    // Close this pairing window after the time limit, unless it was already
+    // closed or replaced by a newer one (a newer secret).
+    let mine = secret.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(PAIRING_LIMIT);
+        let still_open = PAIRING.lock().unwrap().as_ref().is_some_and(|p| p.secret == mine);
+        if still_open {
+            crate::log::line("phone remote: pairing timed out");
+            close_pairing();
+        }
+    });
     *PAIRING.lock().unwrap() = Some(Pairing {
         secret: secret.clone(),
         code: code.clone(),
@@ -206,8 +219,14 @@ fn on_public_network() -> bool {
     }
 }
 
+/// Stop accepting new phones. Called when the Phone card closes, when the
+/// menu hides (so pairing never stays open behind a game) and after
+/// `PAIRING_LIMIT`. Tells the menu, so the card doesn't show a dead code.
 pub fn close_pairing() {
-    *PAIRING.lock().unwrap() = None;
+    let was_open = PAIRING.lock().unwrap().take().is_some();
+    if was_open {
+        state::emit_main("phone-pairing-closed", json!({}));
+    }
 }
 
 /// Forget every paired phone and close their connections.
