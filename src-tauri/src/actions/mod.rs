@@ -129,6 +129,8 @@ pub fn hide_menu(resume: bool) {
     let gen = MENU_GEN.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
     SHOWING.store(false, std::sync::atomic::Ordering::SeqCst);
     hide_discord();
+    // The Phone card may still be open behind the hidden menu: stop pairing.
+    crate::remote::close_pairing();
     if let Some(win) = main_window() {
         let w = win.clone();
         let _ = win.run_on_main_thread(move || {
