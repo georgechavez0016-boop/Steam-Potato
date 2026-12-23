@@ -66,7 +66,7 @@ things with a gamepad.
 - Set `SP_BUILD=preview-NN` in the environment when building a manual preview,
   or Settings > About shows "(dev build)". Last preview: **preview 55** (PR #73
   hardening + refactor). Keep numbering from 56 if cutting manual previews.
-- Code standards (`.claude/code-standards.local.md`): files under 400 lines
+- Code standards: files under 400 lines
   (Rust up to 600 soft / 800 hard), functions under 50 lines, complexity
   under 15. All Rust files are currently ≤ 485 lines and all UI files ≤ 338.
 - Automated PR checks run on `windows-latest` (`.github/workflows/ci.yml`:
