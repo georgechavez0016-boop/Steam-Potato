@@ -201,7 +201,7 @@ listen("shown", () => {
   Motion.menuIn();
   ui.idleSince = Date.now();
   if (ui.layer === "ambient") stopAmbient();
-  refreshVolume(); refreshOutputs(); refreshDisplays(); loadPins(); refreshMedia();
+  refreshVolume(); refreshOutputs(); refreshDisplays(); refreshNetwork(); loadPins(); refreshMedia();
   if (ui.tab === "windows") refreshWindows();
   if (ui.tab === "discord") placeDiscord();
   ensureFocus();
@@ -232,7 +232,7 @@ document.addEventListener("click", (e) => {
   renderControllers(); renderLive();
   await loadPins();
   refreshMedia();
-  refreshVolume(); refreshOutputs();
+  refreshVolume(); refreshOutputs(); refreshNetwork();
   syncTick();
   ensureFocus();
 })();

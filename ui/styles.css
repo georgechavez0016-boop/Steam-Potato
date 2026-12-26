@@ -49,8 +49,17 @@ nav.places { display: flex; align-items: center; gap: 8px; }
 .place.current { color: var(--text); font-weight: 600; }
 .place.current::after { background: var(--focus); }
 
-.status { display: flex; justify-content: flex-end; gap: 12px; }
+.status { display: flex; justify-content: flex-end; align-items: center; gap: 12px; min-width: 0; }
+.status-pads { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
 .capsule { display: flex; align-items: center; gap: 10px; background: var(--panel); border-radius: 999px; padding: 4px 22px 4px 12px; font-size: 22px; font-weight: 600; }
+.capsule[hidden] { display: none; }
+.capsule.net { padding: 10px 20px 10px 16px; gap: 10px; min-width: 0; flex-shrink: 1; max-width: 240px; }
+.capsule.net svg { width: 24px; height: 24px; flex: none; color: var(--good); }
+.capsule.net .net-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; max-width: 170px; }
+.capsule.net.warn svg, .capsule.net.warn .net-name { color: var(--low, var(--focus)); }
+.capsule.net.off svg, .capsule.net.off .net-name { color: var(--danger); }
+#opt-close-steam { color: var(--danger); }
+#opt-close-steam[hidden] { display: none; }
 .capsule.low .pct { color: var(--focus); }
 .capsule.empty { padding: 12px 24px; color: var(--text-2); font-weight: 500; }
 .capsule .pct { display: flex; align-items: center; gap: 4px; }

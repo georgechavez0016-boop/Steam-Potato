@@ -225,6 +225,21 @@ pub async fn flush_dns() -> bool {
     settings::flush_dns()
 }
 
+#[tauri::command]
+pub async fn network_status() -> win::net::NetStatus {
+    tauri::async_runtime::spawn_blocking(win::net::status).await.unwrap_or_default()
+}
+
+#[tauri::command]
+pub async fn steam_running() -> bool {
+    tauri::async_runtime::spawn_blocking(win::steamfix::is_steam_running).await.unwrap_or(false)
+}
+
+#[tauri::command]
+pub async fn close_steam() -> bool {
+    tauri::async_runtime::spawn_blocking(win::steamfix::quit_steam).await.unwrap_or(false)
+}
+
 /// Is the Steam layout fix in, and can it be undone.
 #[tauri::command]
 pub async fn steam_fix_status() -> Value {

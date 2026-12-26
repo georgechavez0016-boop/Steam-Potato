@@ -4,16 +4,23 @@
 // ---------- Options panel ----------
 // What had the focus when Start was tapped; its options go at the top.
 let optTarget = null;
+let optSeq = 0;
 
-function openOptions() {
+async function openOptions() {
+  const seq = ++optSeq;
   optTarget = ui.focus;
   const box = $("#opt-context");
   box.replaceChildren(...optionsFor(optTarget));
   applyGlyphs(box);
+  let steamOn = false;
+  try { steamOn = !!(await invoke("steam_running")); } catch {}
+  if (seq !== optSeq || isAsleep() || !canSwitchTab()) return;
+  const closeBtn = $("#opt-close-steam");
+  if (closeBtn) closeBtn.hidden = !steamOn;
   openLayer("options");
   document.body.classList.add("opt-open");
 }
-function closeOptions() { document.body.classList.remove("opt-open"); }
+function closeOptions() { optSeq++; document.body.classList.remove("opt-open"); }
 
 function optItem(label, act, aside) {
   return el("button", { class: "menu-item f", "data-act": act }, label, aside ? el("span", { class: "aside" }, aside) : null);
@@ -60,6 +67,12 @@ Object.assign(ACTIONS, {
     invoke("close_window", { hwnd: Number(optTarget.dataset.hwnd) });
     note("Asked it to close");
     setTimeout(refreshWindows, 1200);
+  },
+  "close-steam": async () => {
+    closeLayer();
+    note("Closing Steam…");
+    const ok = await invoke("close_steam");
+    note(ok ? "Steam closed" : "Couldn't close Steam");
   },
   "open-settings": () => openSettings("controller"),
   "open-help": () => openSettings("buttons"),
