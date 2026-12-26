@@ -45,6 +45,37 @@ function renderControllers() {
     [el("div", { class: "empty-note" }, "None yet.")]));
 }
 
+// ---------- Network status capsule ----------
+const NET_ICONS = {
+  wifi: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="19.5" r="1.4" fill="currentColor" stroke="none"/></svg>',
+  ethernet: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 18v3M16 18v3M7 9h2v4H7zM11 9h2v4h-2zM15 9h2v4h-2z"/></svg>',
+  off: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2 2l20 20"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M5 12.8a10 10 0 0 1 5.1-2.5"/><path d="M16.5 10.9a10 10 0 0 1 2.5 1.9"/><circle cx="12" cy="19.5" r="1.4" fill="currentColor" stroke="none"/></svg>',
+};
+let netSeq = 0;
+function renderNetwork(st) {
+  const box = $("#net-status");
+  if (!box || !st) return;
+  const state = st.state || "offline";
+  const kind = st.kind || "none";
+  const name = (st.name || "").trim();
+  const ic = state === "offline" ? NET_ICONS.off : kind === "ethernet" ? NET_ICONS.ethernet : NET_ICONS.wifi;
+  const text = state === "offline" ? "Offline"
+    : state === "no_internet" ? (name ? `${name} · No internet` : "No internet")
+    : name || (kind === "ethernet" ? "Ethernet" : "Online");
+  box.className = "capsule net" + (state === "no_internet" ? " warn" : state === "offline" ? " off" : "");
+  const s = el("span"); s.innerHTML = ic;
+  box.replaceChildren(s.firstElementChild, el("span", { class: "net-name" }, text));
+  box.setAttribute("aria-label", state === "offline" ? "Network offline"
+    : state === "no_internet" ? `Connected to ${name || kind}, no internet`
+    : `Connected to ${text}`);
+  box.hidden = false;
+}
+async function refreshNetwork() {
+  const seq = ++netSeq;
+  const st = await invoke("network_status");
+  if (seq === netSeq && st) renderNetwork(st);
+}
+
 // ---------- Home ----------
 function fmtSince(secs) {
   if (!secs) return "Running";
@@ -214,6 +245,7 @@ function tick() {
   $("#time").textContent = time; $("#date").textContent = date;
   $("#amb-time").textContent = time; $("#amb-date").textContent = date;
   renderScene(now);
+  refreshNetwork();
   // After 20 s without input, stop the decorative loops (twinkling stars,
   // logo steam): on a big screen they keep the GPU redrawing all the time.
   document.body.classList.toggle("calm", Date.now() - ui.idleSince > 20000);

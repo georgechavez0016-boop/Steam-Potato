@@ -9,6 +9,7 @@ pub mod extensions;
 pub mod icons;
 pub mod inject;
 pub mod media;
+pub mod net;
 pub mod power;
 pub mod siteicon;
 pub mod steam;

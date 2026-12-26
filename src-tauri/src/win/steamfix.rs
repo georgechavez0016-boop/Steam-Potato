@@ -87,7 +87,7 @@ fn pids(exe: &str) -> Vec<u32> {
     out
 }
 
-fn steam_running() -> bool {
+pub fn is_steam_running() -> bool {
     !pids("steam.exe").is_empty()
 }
 
@@ -111,10 +111,25 @@ fn wait_until(limit: Duration, mut done: impl FnMut() -> bool) -> bool {
 }
 
 /// Ask Steam to quit the normal way and wait for it to be gone.
-fn close_steam(exe: &str) -> bool {
-    log::line("steam fix: asking Steam to shut down");
+fn close_steam(exe: &str, timeout: Duration, tag: &str) -> bool {
+    log::line(&format!("{tag}: asking Steam to shut down"));
     apps::shell_open(exe, "-shutdown");
-    wait_until(Duration::from_secs(45), || !steam_running())
+    let gone = wait_until(timeout, || !is_steam_running());
+    log::line(&format!("{tag}: Steam closed = {gone}"));
+    gone
+}
+
+/// Ask Steam to shut down cleanly and wait up to 12 s for it to exit.
+pub fn quit_steam() -> bool {
+    if !is_steam_running() {
+        log::line("steam: already not running");
+        return true;
+    }
+    let Some(root) = steam::steam_path() else {
+        log::line("steam: install path not found");
+        return false;
+    };
+    close_steam(&format!("{root}\\steam.exe"), Duration::from_secs(12), "steam")
 }
 
 /// Start Steam where it was (Big Picture if that was open) and check it's
@@ -124,7 +139,7 @@ fn start_steam(big_picture: bool, out: &mut Outcome) {
     let target = if big_picture { "steam://open/bigpicture" } else { "steam://open/main" };
     log::line(&format!("steam fix: starting Steam ({target})"));
     apps::shell_open(target, "");
-    out.steam_running = wait_until(Duration::from_secs(60), steam_running);
+    out.steam_running = wait_until(Duration::from_secs(60), is_steam_running);
     out.steam_visible = out.steam_running && wait_until(Duration::from_secs(45), steam_visible);
     if out.steam_running && !out.steam_visible {
         apps::shell_open(target, "");
@@ -147,9 +162,9 @@ pub fn run(on: bool) -> Outcome {
         out.status = st;
         return out;
     }
-    let was_running = steam_running();
+    let was_running = is_steam_running();
     let big_picture = state::big_picture();
-    if was_running && !close_steam(&format!("{root}\\steam.exe")) {
+    if was_running && !close_steam(&format!("{root}\\steam.exe"), Duration::from_secs(45), "steam fix") {
         out.message = "Steam didn't close, so nothing was changed. Close it yourself and try again.".into();
         out.steam_running = true;
         out.steam_visible = steam_visible();

@@ -29,7 +29,7 @@
       <span class="kbd" style="margin-left:16px" data-btn="rb">RB</span>
       <span class="uline" aria-hidden="true"></span>
     </nav>
-    <div class="status" id="status" aria-label="Controllers"></div>
+    <div class="status"><span class="capsule net" id="net-status" hidden></span><div class="status-pads" id="status" aria-label="Controllers"></div></div>
   </header>
 
   <!-- Home -->
@@ -213,6 +213,7 @@
   <aside class="optsheet" id="options" role="dialog" aria-label="Options">
     <div id="opt-context"></div>
     <h3>Steamed Potato</h3>
+    <button class="menu-item f" data-act="close-steam" id="opt-close-steam" hidden>Close Steam<small>Exits Steam completely</small></button>
     <button class="menu-item f" data-act="open-settings">Settings</button>
     <button class="menu-item f" data-act="open-help">Help</button>
     <button class="menu-item f" data-act="copy-diag">Copy diagnostics<span class="aside">for bug reports</span></button>
