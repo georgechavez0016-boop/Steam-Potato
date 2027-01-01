@@ -60,14 +60,12 @@
   <!-- Discord -->
   <main class="screen" id="discord">
     <div class="dc-layout">
-      <div class="dc-side">
-        <h2>Quick controls</h2>
-        <button class="menu-item f" data-act="dc-point">Point and click<small>Right trackpad or stick</small></button>
-        <button class="menu-item f" data-act="dc-mute">Mute mic</button>
-        <button class="menu-item f" data-act="dc-deafen">Deafen</button>
-        <button class="menu-item f" data-act="dc-switcher">Jump to a channel</button>
-        <button class="menu-item f" data-act="dc-type">Type a message</button>
-        <p>First time? Pick <b>Log in with QR code</b> and scan it with the Discord app on your phone. Voice keeps running when the menu hides.</p>
+      <div class="dc-bar" role="toolbar" aria-label="Quick controls">
+        <button class="pill f" data-act="dc-point">Point &amp; click</button>
+        <button class="pill f" data-act="dc-mute">Mute</button>
+        <button class="pill f" data-act="dc-deafen">Deafen</button>
+        <button class="pill f" data-act="dc-switcher">Switch channel</button>
+        <button class="pill f" data-act="dc-type">Type</button>
       </div>
       <div class="dc-slot" id="dc-slot">Loading Discord…</div>
     </div>

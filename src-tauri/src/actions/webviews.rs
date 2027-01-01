@@ -84,15 +84,16 @@ pub fn show_discord(x: f64, y: f64, w: f64, h: f64) {
         let _guard = DISCORD_CREATE.lock().unwrap();
         let Some(win) = a.get_window("main") else { return };
         // The menu is drawn for 1080p and scaled to the screen; zoom Discord
-        // the same way on bigger logical screens (a 4K TV at 100%), so its text
-        // isn't half the size of the menu around it. Never below 100%.
+        // the same way on bigger logical screens (a 4K TV at 100%) plus a 1.25x
+        // 10-foot TV comfort boost so chat and channels read easily from the sofa.
+        const DISCORD_TV_ZOOM: f64 = 1.25;
         let zoom = win
             .inner_size()
             .ok()
             .zip(win.scale_factor().ok())
             .map(|(s, f)| s.to_logical::<f64>(f))
-            .map(|s| (s.width / 1920.0).min(s.height / 1080.0).max(1.0))
-            .unwrap_or(1.0);
+            .map(|s| (s.width / 1920.0).min(s.height / 1080.0).max(1.0) * DISCORD_TV_ZOOM)
+            .unwrap_or(DISCORD_TV_ZOOM);
         if let Some(wv) = a.get_webview(DISCORD_LABEL) {
             let _ = wv.set_position(LogicalPosition::new(x, y));
             let _ = wv.set_size(LogicalSize::new(w, h));
