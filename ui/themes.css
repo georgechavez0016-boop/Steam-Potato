@@ -84,7 +84,7 @@ body[data-theme="glass"] .capsule, body[data-theme="glass"] .srow, body[data-the
 body[data-theme="glass"] #legend b, body[data-theme="glass"] .rail-item.cur, body[data-theme="glass"] .kbd,
 body[data-theme="glass"] .win-row, body[data-theme="glass"] .detail, body[data-theme="glass"] .cast,
 body[data-theme="glass"] .dev-row, body[data-theme="glass"] .howto, body[data-theme="glass"] .dc-slot,
-body[data-theme="glass"] .dc-side .menu-item {
+body[data-theme="glass"] .dc-bar {
   background: var(--panel); backdrop-filter: blur(28px) saturate(150%); border: var(--glass-edge); box-shadow: var(--glass-shadow); }
 body[data-theme="glass"] .tile-face { background: var(--panel) !important; }
 body[data-theme="glass"] .tile.focused .tile-face {
